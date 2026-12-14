@@ -127,7 +127,7 @@
   function realPx(a) { return a * ((window.innerWidth || 1920) / 1920) * (window.devicePixelRatio || 1); }
   var ROUND_ICON = { youtube: "app-icons/youtube-round" };
   function iconUrl(pkg, env, a) {
-    var d = dataOf(env), c = catApp(pkg) || (cat() && cat().idOf ? catApp(cat().idOf(pkg)) : null);
+    var d = dataOf(env), c = catApp(pkg);
     if (c) {   // a catalogue id: its own picture, the 512 one when the tile is large on this screen (the designer, a missing app)
       var A = cat(), pic = a && A ? A.iconFor(c.id, realPx(a)) : c.icon;
       // Circle icons: an app whose own picture is a wide logo (YouTube) uses a round one, so it is not cut off
@@ -135,9 +135,11 @@
       return pic ? CW.base + pic : null;
     }
     if (/^input:/.test(pkg)) { var pin = pinned(env, pkg); return pin && pin.image ? pin.image : null; }   // an input tile: its home.inputs picture, else its name
-    if (!env.demo && d.iconUrl) { try { return d.iconUrl(pkg); } catch (e) { return null; } }
+    // the TV's own picture first; else the catalogue's, for a package it knows that has one
+    var A = cat(), k = A && A.idOf ? catApp(A.idOf(pkg)) : null, own = k && k.icon ? CW.base + k.icon : null;
+    if (!env.demo && d.iconUrl) { try { return d.iconUrl(pkg) || own; } catch (e) { return own; } }
     if (d.iconUrl) { try { var u = d.iconUrl(pkg); if (u) return u; } catch (e2) {} }
-    return APPS[pkg] ? CW.logoBase + pkg + ".png" : null;
+    return APPS[pkg] ? CW.logoBase + pkg + ".png" : own;
   }
   function appName(pkg, env) {
     if (pkg === "tvsettings") return "TV settings";

@@ -80,14 +80,29 @@ function ok(c, m) { assert.ok(c, m); n++; }
   ok(JSON.stringify(ex.design.family) === '{"calendar":true}', "the family calendar is switched on, and that is all the family block holds");
   ok(by.keep && by.keep.style && by.keep.style.show === "live", "the example hides an empty Keep watching");
   ok(by.date && by.date.style.panel === "glass" && by.date.style.corners === "pill", "the example's date is a glass pill");
-  ok(by.dock && by.dock.opts.apps[0] === "input:HDMI_1", "the example's dock starts with the Apple TV on HDMI 1");
-  ok(gate.CouchDesign.sanitize({ objects: [{ id: "k", type: "widget", kind: "dock", opts: { apps: ["input:HDMI_1", "input:../x", "input:" + "a".repeat(60)] }, x: 0, y: 0, w: 400, h: 120 }] }).objects[0].opts.apps.join() === "input:HDMI_1",
+  ok(by.dock && by.dock.opts.apps.join() === "input:HDMI_1,netflix,youtube,input:HDMI_1.disney", "the dock: Apple TV+ and Disney+ both on HDMI 1, Netflix and YouTube between");
+  ok(gate.CouchDesign.sanitize({ objects: [{ id: "k", type: "widget", kind: "dock", opts: { apps: ["input:HDMI_1", "input:HDMI_1.disney", "input:../x", "input:" + "a".repeat(60)] }, x: 0, y: 0, w: 400, h: 120 }] }).objects[0].opts.apps.join() === "input:HDMI_1,input:HDMI_1.disney",
     "the gate keeps an input name in a dock and drops a bad one");
   ok(!fs.existsSync(path.join(own, "kidrow.js")) && !d.objects.some((o) => o.kind === "kidrow" || o.kind === "gameday"), "no kid rows and no game day card");
   ok(ex.home.sun_sync === true && ex.home.scenes.join() === "dawn,golden,night", "the example follows the sun over three scenes with hills");
   ok(ex.home.idle_photo_seconds === 30 && ex.home.lighter === true, "the example hides the rows when idle and uses the Lighter home");
-  ok(ex.home.inputs[0].port === 1 && /^Apple TV/.test(ex.home.inputs[0].label) && ex.home.inputs[0].image === "app-icons/appletv.png", "the Apple TV is pinned on HDMI 1 with its picture");
+  ok(JSON.stringify(ex.home.inputs.map((i) => [i.port || i.id, i.label, i.image])) === JSON.stringify([[1, "Apple TV+", "app-icons/appletv.png"], ["HDMI_1.disney", "Disney+", "app-icons/disney.png"]]),
+    "home.inputs: Apple TV+ on port 1 and Disney+ as a second HDMI 1 tile, each with its picture");
   ok(!/webcal:|https?:|\.ics\b/i.test(JSON.stringify(ex)), "the example has no calendar or other link (the calendar is entered on the TV)");
+}
+
+// dock pictures: the TV's own (a Samsung's logos/) first; the catalogue's only when the TV has none and
+// the catalogue has one
+{
+  const { fakeDocument } = require("./fake-dom");
+  const wsb = { document: fakeDocument(), setInterval: () => 1, clearInterval() {}, setTimeout: () => 1, clearTimeout() {}, console };
+  wsb.window = wsb;
+  vm.createContext(wsb);
+  for (const f of ["app-catalogue.js", "widgets.js"]) vm.runInContext(fs.readFileSync(path.join(__dirname, "../tv-home/web", f), "utf8"), wsb);
+  const img = (x) => (x.tagName || "").toLowerCase() === "img" ? x : (x.childNodes || []).map(img).find(Boolean);
+  const pic = (pkg, own) => { const i = img(wsb.window.CouchWidgets.appNode(pkg, 128, { data: { iconUrl: () => own } })); return i ? i.src : ""; };
+  ok(pic("com.hulu.livingroomplus", "logos/hulu.png") === "logos/hulu.png" && pic("com.netflix.ninja", "logos/netflix.png") === "logos/netflix.png", "the TV's own logo wins");
+  ok(pic("com.netflix.ninja", null) === "app-icons/netflix.png" && pic("com.hulu.livingroomplus", null) === "", "no TV logo: the catalogue's picture when it has one, else the name");
 }
 
 console.log("OK: " + n + " family widget checks");
