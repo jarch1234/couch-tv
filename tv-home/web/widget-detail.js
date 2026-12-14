@@ -1020,7 +1020,7 @@
     if (env.demo) v = wk().demoScores ? wk().demoScores() : { games: [] };
     else { rec = webRec(env, "sports", id); if (!rec || !rec.ok || !rec.v || !rec.v.games || !rec.v.games.length) return B.setup(o, env); v = rec.v; }
     // Which games: only my team, or live games and my team, as the widget shows them (else the whole round)
-    var mode = kit().setting(o, env, "games"), team = kit().setting(o, env, "team"), zone = window.CouchWidgets && window.CouchWidgets.zoneOk ? window.CouchWidgets.zoneOk(kit().setting(o, env, "zone")) : "";
+    var mode = kit().setting(o, env, "games"), team = kit().setting(o, env, "team"), zone = window.CouchWidgets.zoneOk(kit().setting(o, env, "zone"));
     var games = (WW && mode && mode !== "all" && team ? WW.scoreFilter(v.games, team, mode, Date.now()) : v.games).slice().sort(function (a, b) { return a.at - b.at; });
     if (!games.length) games = v.games.slice().sort(function (a, b) { return a.at - b.at; });
     // the household's team: its games first (a big round, like college football's, has more than fit), and its
@@ -1290,8 +1290,7 @@
 
   // what a layer from its own file may use: the open layer's body, its parts, and its arrows and OK
   var OWN_KIT = {
-    E: function () { return E.apply(null, arguments); }, head: function (i, t, s, c) { return head(i, t, s, c); }, label: function (t) { return label(t); },
-    kit: function () { return kit(); }, body: function () { return S ? S.body : null; },
+    E: E, head: head, label: label, kit: kit, body: function () { return S ? S.body : null; },
     // arrows and OK go to fn(dir, ok) first; true keeps them there
     key: function (fn) { if (S) S.key = fn; },
     clear: function () { if (!S) return; while (S.body.firstChild) S.body.removeChild(S.body.firstChild); S.stops = []; S.cur = 0; },
