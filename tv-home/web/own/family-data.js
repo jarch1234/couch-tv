@@ -1,12 +1,9 @@
-// Family home data for the kid rows and the game day card.
+// Family home data for the kid rows (kidrow.js; not in the example design, kept for later).
 // Reads design.family from the config the bridge already handed the page
 // (window.COUCH_CONFIG). Missing pieces become safe empty defaults.
 // ES5 on purpose: a 2020 Samsung (Tizen 5.5) has no optional chaining.
 (function (root) {
   "use strict";
-
-  var ORANGE = "#F56600";
-  var PURPLE = "#522D80";
 
   function cfg() {
     return (root && root.COUCH_CONFIG) || {};
@@ -65,6 +62,15 @@
     return String(widgetOpt(o && o.id, "kid") || "");
   }
 
+  // A poster picture: a file shipped with the home (backgrounds/..., the same rule as a design's own
+  // background) or a picture written into the config. The bridge drops http(s) links before the TV sees them.
+  function imageOf(v) {
+    if (typeof v !== "string" || v.length > 4000000) return "";
+    if (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(v)) return v;
+    if (/^backgrounds\/[A-Za-z0-9_][A-Za-z0-9_.\/-]*\.(jpe?g|png|webp)$/i.test(v) && v.indexOf("..") < 0 && v.indexOf("//") < 0) return v;
+    return "";
+  }
+
   function showsOf(one) {
     var raw = one && one.shows;
     var out = [];
@@ -74,121 +80,83 @@
       if (!s || typeof s !== "object") continue;
       var title = clean(s.title, 80);
       if (!title) continue;
-      out.push({ title: title, app: clean(s.app, 40) });
+      var show = { title: title, app: clean(s.app, 40) };
+      var img = imageOf(s.image);
+      if (img) show.image = img;
+      out.push(show);
     }
     return out;
   }
 
-  function ymd(d) {
-    return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+  // A child's colour: their own `colour`, else one of these by their place in the list.
+  var KID_COLOURS = ["#FF9F0A", "#64D2FF", "#30D158", "#BF5AF2", "#FF375F", "#FFD60A"];
+  function kidColour(one) {
+    if (one && hex(one.colour, "")) return one.colour;
+    var list = kids();
+    for (var i = 0; i < list.length; i++) if (list[i] === one) return KID_COLOURS[i % KID_COLOURS.length];
+    return KID_COLOURS[0];
   }
 
-  function parseYmd(s) {
-    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || "").trim());
-    if (!m) return 0;
-    var y = +m[1], mo = +m[2], day = +m[3];
-    if (mo < 1 || mo > 12 || day < 1 || day > 31) return 0;
-    return y * 10000 + mo * 100 + day;
-  }
-
-  // Today's game wins (GAME DAY). Otherwise the soonest game still ahead. Past games are skipped.
-  function pick(games, now) {
-    var today = ymd(now || new Date());
-    var todayGame = null, next = null;
-    var list = Object.prototype.toString.call(games) === "[object Array]" ? games : [];
+  // The app a show names ("Netflix", "Disney+"), matched against the app catalogue by name.
+  // Answers { id, name, colour, icon } with icon "" when the catalogue has no picture for it.
+  var OWN_APPS = { netflix: "#E50914", youtube: "#FF0000", hulu: "#1CE783", disney: "#113CCF", appletv: "#111111", prime: "#00A8E1", max: "#002BE7", peacock: "#111111", paramount: "#0064FF", pbs: "#2638C4" };
+  function norm(s) { return String(s || "").toLowerCase().replace(/[^a-z0-9+]/g, ""); }
+  function appInfo(name) {
+    var want = norm(name);
+    if (!want) return null;
+    var C = root.APP_CATALOGUE, A = root.CouchApps;
+    var list = C && C.apps ? C.apps : [];
     for (var i = 0; i < list.length; i++) {
-      var g = list[i];
-      if (!g || typeof g !== "object") continue;
-      var n = parseYmd(g.date);
-      if (!n) continue;
-      if (n === today) {
-        if (!todayGame) todayGame = g;
-      } else if (n > today) {
-        if (!next || n < parseYmd(next.date)) next = g;
+      var x = list[i], names = [x.name, x.id].concat(x.names || []);
+      for (var j = 0; j < names.length; j++) {
+        if (norm(names[j]) === want) {
+          var icon = A && A.iconFor ? A.iconFor(x.id, 120) : (x.icon || "");
+          return { id: x.id, name: x.name, colour: hex(x.colour, "#2A2A32"), icon: icon || "" };
+        }
       }
     }
-    if (todayGame) return { game: todayGame, gameDay: true };
-    if (next) return { game: next, gameDay: false };
-    return { game: null, gameDay: false };
-  }
-
-  function coloursOf(g) {
-    var c = g && g.colours;
-    c = c && typeof c === "object" ? c : {};
-    return { primary: hex(c.primary, ORANGE), secondary: hex(c.secondary, PURPLE) };
-  }
-
-  function applePort() {
-    var home = cfg().home;
-    var inputs = home && home.inputs;
-    if (!inputs || !inputs.length) return 1;
-    var i, label, it;
-    for (i = 0; i < inputs.length; i++) {
-      it = inputs[i];
-      label = it && it.label ? String(it.label) : "";
-      if (/apple\s*tv/i.test(label) && typeof it.port === "number") return it.port;
+    var key = want.replace(/\+/g, "plus").replace(/plus$/, "");
+    for (var k in OWN_APPS) {
+      if (Object.prototype.hasOwnProperty.call(OWN_APPS, k) && (key === k || key.indexOf(k) === 0)) return { id: "", name: clean(name, 40), colour: OWN_APPS[k], icon: "" };
     }
-    for (i = 0; i < inputs.length; i++) {
-      if (inputs[i] && typeof inputs[i].port === "number") return inputs[i].port;
-    }
-    return 1;
+    return { id: "", name: clean(name, 40), colour: "#3A3A48", icon: "" };
   }
 
-  function portOk(n) {
-    return typeof n === "number" && n >= 1 && n <= 8 && Math.floor(n) === n;
+  // "#rrggbb" mixed toward another colour, t from 0 (a) to 1 (b).
+  function mix(a, b, t) {
+    a = hex(a, "#000000"); b = hex(b, "#000000");
+    var out = "#";
+    for (var i = 1; i < 7; i += 2) {
+      var v = Math.round(parseInt(a.substr(i, 2), 16) * (1 - t) + parseInt(b.substr(i, 2), 16) * t);
+      out += (v < 16 ? "0" : "") + v.toString(16);
+    }
+    return out;
+  }
+  // Dark words on a light colour, white on a dark one.
+  function inkOn(c) {
+    c = hex(c, "#000000");
+    var r = parseInt(c.substr(1, 2), 16), g = parseInt(c.substr(3, 2), 16), b = parseInt(c.substr(5, 2), 16);
+    return (r * 299 + g * 587 + b * 114) / 1000 > 150 ? "#14141A" : "#FFFFFF";
   }
 
-  // Missing ok_target means the Apple TV HDMI input (home.inputs), or port 1.
-  function targetOf(g) {
-    var t = g && g.ok_target;
-    if (!t || typeof t !== "object") return { type: "input", port: applePort() };
-    if (t.type === "app") {
-      var id = clean(String(t.id || ""), 40).toLowerCase();
-      if (/^[a-z0-9-]{1,40}$/.test(id)) return { type: "app", id: id };
-      return { type: "input", port: applePort() };
-    }
-    var port = t.port;
-    if (portOk(port)) return { type: "input", port: port };
-    return { type: "input", port: applePort() };
-  }
-
-  // The package string app.js already understands: "input:HDMI_<port>" for an HDMI tile,
-  // or the package this TV has installed for an app id. `installed` is [{package, name}],
-  // the same list the dock uses. CouchApps.resolve picks the Fire, Samsung, webOS or Android
-  // package that is actually on the TV. With no list yet, the Android package is the fallback
-  // (Samsung keeps those names and maps them), and with no catalogue the id itself.
-  function launchArg(target, installed) {
-    if (!target || target.type === "input") {
-      var port = target && portOk(target.port) ? target.port : 0;
-      return port ? "input:HDMI_" + port : "";
-    }
-    if (target.type !== "app" || !target.id) return "";
-    var A = root.CouchApps;
-    if (A && A.resolve && installed && installed.length) {
-      var hit = A.resolve(target.id, installed);
-      if (hit && hit.package) return hit.package;
-    }
-    if (!A || !A.get) return target.id;
-    var app = A.get(target.id);
-    var pkgs = app && app.packages && app.packages.android;
-    if (pkgs && pkgs.length) return pkgs[0];
-    return target.id;
-  }
-
-  function gameday(now) {
-    var g = family().gameday;
-    g = g && typeof g === "object" ? g : {};
-    var games = Object.prototype.toString.call(g.games) === "[object Array]" ? g.games : [];
-    var picked = pick(games, now);
-    var target = targetOf(g);
-    return {
-      team: clean(g.team, 40),
-      colours: coloursOf(g),
-      games: games,
-      picked: picked,
-      target: target,
-      launchArg: launchArg(target)
-    };
+  // The kid row's focus and card looks, added to the page once. Plain CSS an old TV engine
+  // knows: no gap, no aspect-ratio, no backdrop blur. The focus ring is a box-shadow so it follows the
+  // rounded corners (an outline on Chromium 69 stays square), and only the scale animates.
+  var CSS = [
+    ".fam-card{position:relative;overflow:hidden;border-radius:18px;background:#24242c;color:#fff;-webkit-transition:-webkit-transform .16s ease-out;transition:transform .16s ease-out;box-shadow:0 8px 18px rgba(0,0,0,.35)}",
+    ".fam-card.cw-ifocus{outline:none;z-index:3;-webkit-transform:scale(1.07);transform:scale(1.07);box-shadow:0 0 0 4px #fff,0 18px 36px rgba(0,0,0,.55)}",
+    ".fam-card .fam-shade{position:absolute;left:0;top:0;right:0;bottom:0;background:linear-gradient(180deg,rgba(0,0,0,0) 40%,rgba(0,0,0,.78) 100%)}",
+    ".fam-card .fam-glow{position:absolute;left:0;top:0;right:0;bottom:0;background:radial-gradient(ellipse at 85% 0%,rgba(255,255,255,.22),rgba(255,255,255,0) 60%)}",
+    ".fam-ghost{position:relative;overflow:hidden;border-radius:18px;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.12)}"
+  ].join("");
+  function style() {
+    var doc = root.document;
+    if (!doc || !doc.getElementById || !doc.createElement) return;
+    if (doc.getElementById("fam-style")) return;
+    var s = doc.createElement("style");
+    s.id = "fam-style";
+    s.textContent = CSS;
+    (doc.head || doc.documentElement).appendChild(s);
   }
 
   root.CouchFamily = {
@@ -197,11 +165,11 @@
     kid: kid,
     kidIdOf: kidIdOf,
     showsOf: showsOf,
-    pick: pick,
-    coloursOf: coloursOf,
-    targetOf: targetOf,
-    launchArg: launchArg,
-    gameday: gameday,
-    defaults: { primary: ORANGE, secondary: PURPLE }
+    imageOf: imageOf,
+    kidColour: kidColour,
+    appInfo: appInfo,
+    mix: mix,
+    inkOn: inkOn,
+    style: style
   };
 })(typeof window !== "undefined" ? window : this);
