@@ -458,7 +458,7 @@
     buffer: function (v) { return SAN.n(v, 0, 60, true); }, weekdays: SAN.b
   };
   var WEB_LEAGUES = ["afl", "nrl", "aleague", "epl", "nba", "bbl", "cricket", "ncaaf"];
-  var WEB_FEEDS = ["abc", "abc-justin", "abc-sport", "abc-business", "sbs", "guardian", "bbc", "rnz"];
+  var WEB_FEEDS = ["abc", "abc-justin", "abc-sport", "abc-business", "sbs", "guardian", "bbc", "rnz", "npr"];
   var WOPT = {
     clock: "format ampm seconds date align zone look scene", tallclock: "format align zone", glassclock: "format scene zone", analog: "seconds numbers zone", flipclock: "format zone",
     wordclock: "precise dayline zone", solar: "", worldclock: "label cities format", countdown: "label month day year unit icon rule", date: "show dfmt align place", month: "wstart", timer: "label minutes",

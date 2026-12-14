@@ -569,7 +569,7 @@
   var DAYS = [[0, "Sunday"], [1, "Monday"], [2, "Tuesday"], [3, "Wednesday"], [4, "Thursday"], [5, "Friday"], [6, "Saturday"]];
   // the fixed lists the TV reads from (widget-web.js FEEDS, LEAGUES, TICKER_NAMES): ids, never links
   var FEED_OPTS = [["auto", "Best for your country"], ["abc", "ABC News"], ["abc-justin", "ABC News, just in"], ["abc-sport", "ABC Sport"], ["abc-business", "ABC Business"],
-    ["sbs", "SBS News"], ["guardian", "The Guardian Australia"], ["bbc", "BBC World"], ["rnz", "RNZ"]];
+    ["sbs", "SBS News"], ["guardian", "The Guardian Australia"], ["bbc", "BBC World"], ["rnz", "RNZ"], ["npr", "NPR News"]];
   var LEAGUE_OPTS = [["afl", "AFL"], ["nrl", "NRL"], ["aleague", "A-League"], ["epl", "Premier League"], ["nba", "NBA"], ["bbl", "Big Bash"], ["cricket", "Cricket"], ["ncaaf", "College football"]];
   var TICKER_OPTS = [["^AXJO", "ASX 200"], ["^AORD", "All Ords"], ["AUDUSD=X", "Australian dollar in US dollars"], ["AUDNZD=X", "Australian dollar in NZ dollars"],
     ["AUDEUR=X", "Australian dollar in euros"], ["AUDGBP=X", "Australian dollar in pounds"], ["AUDJPY=X", "Australian dollar in yen"], ["BTC-AUD", "Bitcoin"], ["ETH-AUD", "Ether"],
@@ -654,7 +654,7 @@
     scenes: [st("scenes", "Scenes", "device", [], "Which scenes show here. None picked shows every one picked in Smart home. Never one for a lock, alarm, garage door or gate. A script does what it was built to do.", "tv", ON_TV, true,
       { domain: ["scene", "script"], many: true, max: 10, needs: HA, "private": true })],
     battery: [st("low", "Red below", "number", 20, "A charge under this shows in red, so you know to charge it.", "design", ALL, true, { min: 5, max: 50, step: 5 })],
-    news: [st("feed", "News source", "choice", "auto", "Where the headlines come from. Best for your country picks ABC News in Australia, BBC World in the UK and RNZ in New Zealand.", "design", ALL, true,
+    news: [st("feed", "News source", "choice", "auto", "Where the headlines come from. Best for your country picks ABC News in Australia, BBC World in the UK, RNZ in New Zealand and NPR News in the United States.", "design", ALL, true,
       { options: FEED_OPTS }),
       st("count", "How many headlines", "choice", "auto", "As many as fit shows more on a bigger widget. 1 or 2 always show, their words sized to fit, except on a widget one row tall, which has room for one.", "design", ALL, true, { options: [["auto", "As many as fit"], [1, "1"], [2, "2"]] })],
     sports: [

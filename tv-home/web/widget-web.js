@@ -29,7 +29,8 @@
     sbs: { name: "SBS News", url: "https://www.sbs.com.au/news/topic/latest/feed" },
     guardian: { name: "The Guardian Australia", url: "https://www.theguardian.com/au/rss" },
     bbc: { name: "BBC World", url: "https://feeds.bbci.co.uk/news/world/rss.xml" },
-    rnz: { name: "RNZ", url: "https://www.rnz.co.nz/rss/national.xml" }
+    rnz: { name: "RNZ", url: "https://www.rnz.co.nz/rss/national.xml" },
+    npr: { name: "NPR News", url: "https://feeds.npr.org/1001/rss.xml" }
   };
   var FEED_DEFAULT = "abc";
   function feedOf(id) { return FEEDS[id] ? id : FEED_DEFAULT; }

@@ -3114,7 +3114,7 @@
   function feedFor(v, env) {
     if (v && v !== "auto") return v;
     var c = String(dataOf(env).country || "").toUpperCase();
-    return c === "GB" || c === "UK" ? "bbc" : c === "NZ" ? "rnz" : "abc";
+    return c === "GB" || c === "UK" ? "bbc" : c === "NZ" ? "rnz" : c === "US" ? "npr" : "abc";
   }
   function newsOf(root, o, b, env) {
     var WW = window.CouchWidgetWeb, q = op(o), feed = WW ? WW.feedOf(feedFor(setting(o, env, "feed"), env)) : "abc", src = WW ? WW.FEEDS[feed].name : "", name = webName(q.label, src, WW ? WW.FEEDS : null) || src || "Headlines";

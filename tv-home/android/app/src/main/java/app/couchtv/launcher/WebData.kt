@@ -25,7 +25,8 @@ object WebData {
         "sbs" to "https://www.sbs.com.au/news/topic/latest/feed",
         "guardian" to "https://www.theguardian.com/au/rss",
         "bbc" to "https://feeds.bbci.co.uk/news/world/rss.xml",
-        "rnz" to "https://www.rnz.co.nz/rss/national.xml"
+        "rnz" to "https://www.rnz.co.nz/rss/national.xml",
+        "npr" to "https://feeds.npr.org/1001/rss.xml"
     )
     private val SYMBOL = Regex("\\^?[A-Z0-9]{1,8}([.=-][A-Z0-9]{1,4})?")
     private const val MAX_SYMBOLS = 8
