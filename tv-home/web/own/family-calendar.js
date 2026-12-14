@@ -1,5 +1,5 @@
-// The family calendar (family/README.md): what OK on the Today card or the date opens when the config's
-// design.family.calendar is set. It opens on today's events in the week view; OK switches between the
+// The family calendar (family/README.md): what OK on the Today card or the date opens. It opens on
+// today's events in the week view (weeks start as the Today card's wstart says); OK switches between the
 // week and the month; the arrows move the picked day (Left and Right a day, Up and Down a week) and the
 // left column shows that day's events. Back closes it (widget-detail.js). The events are the same ones
 // the Today card reads: the calendar link kept on this TV (never in a design or the config).
@@ -36,10 +36,6 @@
   if (typeof module !== "undefined" && module.exports) { module.exports = API; return; }
   root.CouchFamilyCalendar = API;
 
-  function setup() {
-    var c = root.COUCH_CONFIG && root.COUCH_CONFIG.design && root.COUCH_CONFIG.design.family && root.COUCH_CONFIG.design.family.calendar;
-    return c && typeof c === "object" ? c : null;
-  }
   var KINDS = { date: 1, agenda: 1, month: 1 };
   function todayCard() {
     var objs = root.COUCH_CONFIG && root.COUCH_CONFIG.design && root.COUCH_CONFIG.design.objects;
@@ -48,11 +44,11 @@
   }
 
   function draw(o, env, D) {
-    var K = D.kit(), E = D.E, cfg = setup() || {}, ws = cfg.week_starts === "mon" ? 1 : 0;
-    var today = startOf(K.now().getTime()), sel = today, view = cfg.view === "month" ? "month" : "week";
-    var src = env.demo ? { events: K.demoEvents() } : K.agendaEvents(o, env);
+    var K = D.kit(), E = D.E, card = o.kind === "agenda" ? o : todayCard() || o, ws = K.weekStart(card, env);
+    var today = startOf(K.now().getTime()), sel = today, view = "week";
+    var src = env.demo ? { events: K.demoEvents() } : K.agendaEvents(card, env);
     // no calendar on this TV yet: the Today card's own set up page, from the Today card or the date
-    if (!src) return D.setup(o.kind === "agenda" ? o : todayCard() || o, env);
+    if (!src) return D.setup(card, env);
     var evs = src && src.events ? src.events : [];
     var note = env.demo || src.events ? "" : src.err ? "Your calendar could not be read" : "Reading your calendar";
 
@@ -118,7 +114,7 @@
   function hook() {
     var Dt = root.CouchDetail;
     if (!Dt || !Dt.define) return;
-    Dt.define("famcal", "Calendar", draw, function (kind) { return !!KINDS[kind] && !!setup(); });
+    Dt.define("famcal", "Calendar", draw, function (kind) { return !!KINDS[kind]; });
   }
   if (root.CouchDetail) hook(); else if (root.document) root.document.addEventListener("DOMContentLoaded", hook);
 })(typeof window !== "undefined" ? window : this);
