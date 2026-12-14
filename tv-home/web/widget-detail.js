@@ -45,6 +45,13 @@
   LAYER.pool = "pool"; TITLE.pool = "Pool";
 
   var K = null, S = null;   // the widgets.js kit; the open layer
+  // layers drawn by their own file (CouchDetail.define): which widget kinds open each instead of their own,
+  // asked each time, so the file can follow the config the page loaded
+  var OWN = [];
+  function layerOf(kind) {
+    for (var i = 0; i < OWN.length; i++) { try { if (OWN[i].route(kind)) return OWN[i].name; } catch (e) {} }
+    return LAYER[kind] || null;
+  }
   var STAGE = { w: 1920, h: 1080 }, PANEL = { left: 80, top: 60, width: 1760, height: 960 };
   function kit() { return K || (K = window.CouchWidgets && window.CouchWidgets.kit); }
   function E() { return kit().E.apply(null, arguments); }
@@ -1155,7 +1162,7 @@
   function open(from, env, api) {
     if (!kit() || !from) return false;
     if (S) close(true);
-    var o = from.__o || { kind: from.getAttribute("data-kind") || "" }, name = from.getAttribute("data-arg") || LAYER[o.kind] || "setup";
+    var o = from.__o || { kind: from.getAttribute("data-kind") || "" }, name = from.getAttribute("data-arg") || layerOf(o.kind) || "setup";
     if (!B[name]) name = "setup";
     var wrap = from; while (wrap && !(wrap.classList && wrap.classList.contains("cw-o"))) wrap = wrap.parentNode;
     S = { name: name, o: o, env: env || {}, api: api || {}, from: from, id: wrap ? wrap.getAttribute("data-obj") : "", stops: [], cur: 0, start: 0, said: false };
@@ -1281,9 +1288,29 @@
   function hookTimer() { if (!kit()) { if (++tries < 20) setTimeout(hookTimer, 500); return; } kit().Timer.on(function (t) { if (t) watchTimer(); }); if (kit().Timer.live()) watchTimer(); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", hookTimer); else hookTimer();
 
+  // what a layer from its own file may use: the open layer's body, its parts, and its arrows and OK
+  var OWN_KIT = {
+    E: function () { return E.apply(null, arguments); }, head: function (i, t, s, c) { return head(i, t, s, c); }, label: function (t) { return label(t); },
+    kit: function () { return kit(); }, body: function () { return S ? S.body : null; },
+    // arrows and OK go to fn(dir, ok) first; true keeps them there
+    key: function (fn) { if (S) S.key = fn; },
+    clear: function () { if (!S) return; while (S.body.firstChild) S.body.removeChild(S.body.firstChild); S.stops = []; S.cur = 0; },
+    // the built-in set up page for a widget (its calendar not added yet, say)
+    setup: function (o, env) { B.setup(o, env || {}); }
+  };
+
   window.CouchDetail = {
     layers: function () { return Object.keys(B); },
-    layerOf: function (kind) { return LAYER[kind] || null; },
+    layerOf: layerOf,
+    // a layer from its own file: draw(o, env, D) fills D.body(); route(kind) true opens it for that kind.
+    // Never over a built-in layer.
+    define: function (name, title, draw, route) {
+      if (!/^[a-z]{2,16}$/.test(String(name)) || B[name] || typeof draw !== "function") return false;
+      B[name] = function (o, env) { draw(o, env || {}, OWN_KIT); };
+      TITLE[name] = String(title || "");
+      if (typeof route === "function") OWN.push({ name: name, route: route });
+      return true;
+    },
     map: function () { return JSON.parse(JSON.stringify(LAYER)); },
     title: function (name) { return TITLE[name] || ""; },
     open: open, close: function (now) { return close(now); }, isOpen: function () { return !!S; },

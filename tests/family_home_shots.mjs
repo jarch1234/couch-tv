@@ -5,7 +5,8 @@
 // "golden" (the example at a time of day that makes Follow the sun pick that scene), "focus" (an app in the
 // dock focused), "idle" (no press for longer than home.idle_photo_seconds), "scores" (OK on the Scores card:
 // the games, where to watch and the team's conference), "today" (the Today card with events, cut out of the
-// home) and "agenda" (OK on it: the day and the month). Calendar events are the page's own demo events
+// home), "agenda" (OK on it: the family calendar's week), "month" (OK again, then Right: the month, the
+// next day picked) and "weather" (OK on the weather card: the forecast). Calendar events are the page's own demo events
 // (?demo=1, which also puts demo scores on the Scores card, so "today" is only the card), never a calendar
 // link; the Scores card reads tests/fixtures/widgets-data/espn-ncaaf*.json instead of ESPN.
 import { createRequire } from "node:module";
@@ -40,11 +41,11 @@ const cfg = JSON.parse(fs.readFileSync(CONFIG, "utf8"));
 // Austin in December: Follow the sun picks Dawn in the morning twilight, Golden by day and Night after dark
 const AT = { empty: "2026-12-13T19:31:00", night: "2026-12-13T19:31:00", dawn: "2026-12-13T07:20:00",
   golden: "2026-12-13T15:20:00", focus: "2026-12-13T19:31:00", idle: "2026-12-13T19:31:00", scores: "2026-12-13T19:31:00",
-  today: "2026-12-13T19:31:00", agenda: "2026-12-13T19:31:00" };
-const DEMO = ["today", "agenda"];
+  today: "2026-12-13T19:31:00", agenda: "2026-12-13T19:31:00", month: "2026-12-13T19:31:00", weather: "2026-12-13T19:31:00" };
+const DEMO = ["today", "agenda", "month"];
 
 const browser = await chromium.launch();
-const states = (process.env.SHOTS || "empty,night,dawn,golden,focus,idle,scores,today,agenda").split(",");
+const states = (process.env.SHOTS || "empty,night,dawn,golden,focus,idle,scores,today,agenda,month,weather").split(",");
 for (const name of states) {
   const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1, timezoneId: cfg.weather.timezone || "UTC" });
   const page = await ctx.newPage();
@@ -80,16 +81,17 @@ for (const name of states) {
   const q = "?mock=1&wx=22,2&place=" + encodeURIComponent(cfg.weather.place) + (name === "empty" ? "&empty" : "") + (DEMO.indexOf(name) >= 0 ? "&demo=1" : "&weblive=1");
   await page.goto(BASE + q);
   await page.waitForTimeout(8000);
-  const open = { agenda: "today", scores: "scores" }[name];
+  const open = { agenda: "today", month: "today", scores: "scores", weather: "weather" }[name];
   if (open) {
     await page.evaluate((id) => { window.CouchDesign.nav.focus(id); window.CouchDesign.nav.activate(); }, open);
     await page.waitForTimeout(1500);
   }
+  if (name === "month") { for (const k of ["Enter", "ArrowRight"]) { await page.keyboard.press(k); await page.waitForTimeout(400); } }
   if (name === "focus") { await page.evaluate(() => window.CouchDesign.nav.focus("dock", 1)); await page.waitForTimeout(800); }
   if (name === "idle") await page.waitForTimeout((cfg.home.idle_photo_seconds || 10) * 1000 + 1500);
   if (process.env.SHOTS_DEBUG) console.log("  " + name + ":", await page.evaluate(() => document.documentElement.className));
   const file = path.join(OUT, name + ".png");
-  await page.screenshot(name === "today" ? { path: file, clip: { x: 1300, y: 590, width: 600, height: 320 } } : { path: file });
+  await page.screenshot(name === "today" ? { path: file, clip: { x: 1380, y: 280, width: 470, height: 560 } } : { path: file });
   console.log("wrote " + file);
   await ctx.close();
 }
