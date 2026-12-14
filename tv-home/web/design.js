@@ -2302,9 +2302,9 @@
   function escapeKeys() {
     var BACK = ["Escape", "Esc", "Backspace", "GoBack", "BrowserBack"];
     var isBack = function (e) { return BACK.indexOf(e.key) >= 0 || e.keyCode === 27 || e.keyCode === 8 || e.keyCode === 10009 || e.keyCode === 461; };
-    // a Back that closes something (a detail layer, a menu, a move) is not a press towards switching off,
+    // a Back that closes something (a detail layer, a menu, Home settings, a move) is not a press towards switching off,
     // the same as the Android apps' Back (CouchDesign.back below)
-    var closing = function () { return !!ASK || document.documentElement.classList.contains("idle-photo") || !!(window.CouchDetail && window.CouchDetail.isOpen()) || (typeof NAV !== "undefined" && NAV && (NAV.sheetOpen() || NAV.moving())); };
+    var closing = function () { return !!ASK || (hooks.free && !hooks.free()) || document.documentElement.classList.contains("idle-photo") || !!(window.CouchDetail && window.CouchDetail.isOpen()) || (typeof NAV !== "undefined" && NAV && (NAV.sheetOpen() || NAV.moving())); };
     document.addEventListener("keydown", function (e) { if (isBack(e) && !closing()) backPress(!!e.repeat); }, true);
     document.addEventListener("keyup", function (e) { if (isBack(e)) held = 0; }, true);
   }
