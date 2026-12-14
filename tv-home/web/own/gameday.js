@@ -20,6 +20,35 @@
     return bits.join("  ·  ");
   }
 
+  // The apps on this TV, the same list the dock resolves catalogue ids against.
+  function installedOf(env) {
+    var W = window.CouchWidgets;
+    if (W && typeof W.installedApps === "function") {
+      try {
+        var list = W.installedApps(env || {});
+        if (list && list.length) return list;
+      } catch (e) {}
+    }
+    var data = env && env.data;
+    if (typeof data === "function") {
+      try { data = data(); } catch (e2) { data = null; }
+    }
+    return data && data.apps && data.apps.length ? data.apps : [];
+  }
+
+  // Four lines plus padding must fit the box. 168px and up uses a 40px headline.
+  // A shorter box keeps body words at 24px and gives the leftover to the headline.
+  function metrics(h) {
+    h = h > 0 ? h : 140;
+    var lh = 1.05;
+    if (h >= 168) return { pad: 8, kicker: 40, team: 26, opp: 30, meta: 24, gap: 3, lh: lh };
+    var pad = 4, gap = 2, body = 24;
+    var inner = h - pad * 2;
+    var used = body * lh * 3 + gap * 3;
+    var kicker = Math.floor(Math.max(24, Math.min(40, (inner - used) / lh)));
+    return { pad: pad, kicker: kicker, team: body, opp: body, meta: body, gap: gap, lh: lh };
+  }
+
   function draw(root, o, b, env) {
     var Fam = window.CouchFamily;
     var when = env && env.now ? env.now : new Date();
@@ -31,7 +60,7 @@
     var bg = gameDay ? colours.primary : colours.secondary;
     var accent = gameDay ? colours.secondary : colours.primary;
     var kicker = gameDay ? "GAME DAY" : (game ? "Next game" : "No game coming up");
-    var tall = !b || b.h >= 120;
+    var m = metrics(b && b.h);
 
     root.style.overflow = "hidden";
     root.style.background = bg;
@@ -39,7 +68,7 @@
     root.style.borderRadius = "16px";
 
     var target = day.target || { type: "input", port: 1 };
-    var arg = day.launchArg || "";
+    var arg = Fam ? Fam.launchArg(target, installedOf(env)) : (day.launchArg || "");
     root.setAttribute("data-ok-target", target.type === "app" ? "app:" + target.id : "input:" + target.port);
     if (arg) {
       root.setAttribute("data-act", "app");
@@ -49,12 +78,15 @@
 
     var box = el("div", "display:-webkit-box;display:-webkit-flex;display:flex;-webkit-box-orient:horizontal;-webkit-flex-direction:row;flex-direction:row;width:100%;height:100%;box-sizing:border-box;overflow:hidden;");
     box.appendChild(el("div", "width:14px;-webkit-flex:0 0 14px;flex:0 0 14px;background:" + accent + ";"));
-    var copy = el("div", "display:-webkit-box;display:-webkit-flex;display:flex;-webkit-box-orient:vertical;-webkit-flex-direction:column;flex-direction:column;-webkit-box-pack:center;justify-content:center;-webkit-box-flex:1;-webkit-flex:1 1 auto;flex:1 1 auto;min-width:0;padding:8px 20px;box-sizing:border-box;overflow:hidden;");
-    copy.appendChild(el("div", "font-size:" + (tall ? 40 : 28) + "px;font-weight:800;letter-spacing:0.04em;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;", kicker));
-    if (day.team) copy.appendChild(el("div", "font-size:" + (tall ? 28 : 24) + "px;font-weight:700;line-height:1.15;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;", day.team));
-    if (game && game.opponent) copy.appendChild(el("div", "font-size:" + (tall ? 32 : 24) + "px;font-weight:700;line-height:1.15;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;", "vs " + String(game.opponent)));
+    var copy = el("div", "display:-webkit-box;display:-webkit-flex;display:flex;-webkit-box-orient:vertical;-webkit-flex-direction:column;flex-direction:column;-webkit-box-pack:center;justify-content:center;-webkit-box-flex:1;-webkit-flex:1 1 auto;flex:1 1 auto;min-width:0;padding:" + m.pad + "px 16px;box-sizing:border-box;overflow:hidden;");
+    function row(size, weight, text, first) {
+      return el("div", "-webkit-flex-shrink:0;flex-shrink:0;font-size:" + size + "px;font-weight:" + weight + ";line-height:" + m.lh + ";margin-top:" + (first ? 0 : m.gap) + "px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;", text);
+    }
+    copy.appendChild(row(m.kicker, 800, kicker, true));
+    if (day.team) copy.appendChild(row(m.team, 700, day.team, false));
+    if (game && game.opponent) copy.appendChild(row(m.opp, 700, "vs " + String(game.opponent), false));
     var meta = line(game);
-    if (meta) copy.appendChild(el("div", "font-size:24px;font-weight:600;line-height:1.15;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0.92;", meta));
+    if (meta) copy.appendChild(row(m.meta, 600, meta, false));
     box.appendChild(copy);
     root.appendChild(box);
     return root;

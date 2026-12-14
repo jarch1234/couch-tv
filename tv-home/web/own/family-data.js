@@ -153,15 +153,23 @@
   }
 
   // The package string app.js already understands: "input:HDMI_<port>" for an HDMI tile,
-  // or the Android package name an app tile launches (catalogue id when the catalogue is not loaded).
-  function launchArg(target) {
+  // or the package this TV has installed for an app id. `installed` is [{package, name}],
+  // the same list the dock uses. CouchApps.resolve picks the Fire, Samsung, webOS or Android
+  // package that is actually on the TV. With no list yet, the Android package is the fallback
+  // (Samsung keeps those names and maps them), and with no catalogue the id itself.
+  function launchArg(target, installed) {
     if (!target || target.type === "input") {
       var port = target && portOk(target.port) ? target.port : 0;
       return port ? "input:HDMI_" + port : "";
     }
     if (target.type !== "app" || !target.id) return "";
     var A = root.CouchApps;
-    var app = A && A.get ? A.get(target.id) : null;
+    if (A && A.resolve && installed && installed.length) {
+      var hit = A.resolve(target.id, installed);
+      if (hit && hit.package) return hit.package;
+    }
+    if (!A || !A.get) return target.id;
+    var app = A.get(target.id);
     var pkgs = app && app.packages && app.packages.android;
     if (pkgs && pkgs.length) return pkgs[0];
     return target.id;

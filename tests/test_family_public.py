@@ -81,6 +81,10 @@ class FamilyPublic(unittest.TestCase):
         self.assertIn("Disney+", label)
         self.assertEqual(pub["design"]["family"]["kids"][0]["name"], "Kid A")
         self.assertEqual(pub["design"]["family"]["gameday"]["ok_target"], {"type": "input", "port": 2})
+        by_id = {o["id"]: o for o in pub["design"]["objects"]}
+        self.assertGreaterEqual(by_id["gameday"]["h"], 168)
+        self.assertLessEqual(by_id["gameday"]["y"] + by_id["gameday"]["h"], by_id["dock"]["y"])
+        self.assertLessEqual(by_id["dock"]["y"] + by_id["dock"]["h"], 1020)
         self.assertTrue(pub["design"]["owner_config"])
 
 

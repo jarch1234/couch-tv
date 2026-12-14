@@ -26,6 +26,20 @@ function element(tag) {
   };
 }
 
+function cssNum(css, prop) {
+  const m = new RegExp(prop + ":([0-9.]+)").exec(css || "");
+  return m ? +m[1] : 0;
+}
+function usedHeight(root) {
+  const copy = root.children[0].children[1];
+  let h = cssNum(copy.style.cssText, "padding") * 2;
+  copy.children.forEach((c) => {
+    const fs = cssNum(c.style.cssText, "font-size");
+    const lh = cssNum(c.style.cssText, "line-height") || 1;
+    h += fs * lh + cssNum(c.style.cssText, "margin-top");
+  });
+  return h;
+}
 function texts(node) {
   const out = [];
   if (node._text) out.push(node._text);
@@ -140,6 +154,7 @@ vm.runInContext(fs.readFileSync(path.join(own, "gameday.js"), "utf8"), sb);
   const words = texts(root);
   ok(words.indexOf("GAME DAY") >= 0 && words.indexOf("vs Today Side") >= 0, "today's game is drawn as GAME DAY");
   ok(root.attrs["data-act"] === "app" && root.attrs["data-arg"] === "input:HDMI_2", "OK uses the home's app hook for HDMI 2");
+  ok(usedHeight(root) <= 140, "a 140px card fits the team, the opponent and the details (" + usedHeight(root) + "px)");
 
   const later = element("div");
   defined.gameday(later, { id: "gameday" }, { w: 1760, h: 140 }, { now: dec15 });
@@ -166,6 +181,32 @@ vm.runInContext(fs.readFileSync(path.join(own, "gameday.js"), "utf8"), sb);
   const day = empty.CouchFamily.gameday();
   ok(day.team === "" && day.games.length === 0 && day.picked.game === null, "no design.family is an empty game day, not a throw");
   ok(empty.CouchFamily.launchArg({ type: "app", id: "netflix" }) === "netflix", "without the catalogue, an app target keeps its id");
+}
+{
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../tv-home/web/app-catalogue.js"), "utf8"), sb);
+  const fire = [{ package: "com.amazon.firetv.youtube", name: "YouTube" }];
+  const android = [{ package: "com.google.android.youtube.tv", name: "YouTube" }];
+  ok(Fam.launchArg({ type: "app", id: "youtube" }, fire) === "com.amazon.firetv.youtube", "YouTube on a Fire TV uses the installed package");
+  ok(Fam.launchArg({ type: "app", id: "youtube" }, android) === "com.google.android.youtube.tv", "YouTube on Android uses the installed package");
+  ok(Fam.launchArg({ type: "app", id: "youtube" }, []) === "com.google.android.youtube.tv", "with no installed list, the Android package is the fallback");
+
+  const card = element("div");
+  defined.gameday(card, { id: "gameday" }, { w: 1760, h: 176 }, { now: new Date(2026, 11, 13, 8, 0, 0) });
+  ok(usedHeight(card) <= 176 && cssNum(card.children[0].children[1].children[0].style.cssText, "font-size") === 40, "the example height keeps a 40px headline inside the box (" + usedHeight(card) + "px)");
+
+  const yt = load({
+    design: { family: { gameday: { team: "Valley FC", ok_target: { type: "app", id: "youtube" }, games: [{ date: "2026-12-13", opponent: "Today Side", time: "12:00 pm", channel: "Local" }] } } }
+  });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../tv-home/web/app-catalogue.js"), "utf8"), yt);
+  const draws = {};
+  yt.CouchWidgets = { define: function (k, d) { draws[k] = d; } };
+  vm.runInContext(fs.readFileSync(path.join(own, "gameday.js"), "utf8"), yt);
+  const opened = element("div");
+  draws.gameday(opened, { id: "gameday" }, { w: 1760, h: 176 }, {
+    now: new Date(2026, 11, 13, 8, 0, 0),
+    data: function () { return { apps: fire }; }
+  });
+  ok(opened.attrs["data-arg"] === "com.amazon.firetv.youtube", "OK opens the YouTube package installed on this TV");
 }
 
 // the design gate keeps the kind and drops opts.kid; the row reads the id from the loaded config

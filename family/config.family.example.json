@@ -49,10 +49,10 @@
       { "id": "weather", "type": "widget", "kind": "weather", "x": 1160, "y": 60, "w": 680, "h": 110, "style": { "panel": "none", "shadow": "none", "ink": "white" } },
       { "id": "people", "type": "widget", "kind": "people", "x": 80, "y": 178, "w": 1760, "h": 72, "style": { "panel": "solid", "shadow": "none" } },
       { "id": "keep", "type": "widget", "kind": "keeprow", "x": 80, "y": 258, "w": 1760, "h": 130, "opts": { "label": "Keep watching" }, "style": { "panel": "solid", "shadow": "none" } },
-      { "id": "kid-a", "type": "widget", "kind": "kidrow", "x": 80, "y": 396, "w": 1760, "h": 100, "opts": { "kid": "kid-a" }, "style": { "panel": "none", "shadow": "none", "ink": "white" } },
-      { "id": "kid-b", "type": "widget", "kind": "kidrow", "x": 80, "y": 504, "w": 1760, "h": 100, "opts": { "kid": "kid-b" }, "style": { "panel": "none", "shadow": "none", "ink": "white" } },
-      { "id": "kid-c", "type": "widget", "kind": "kidrow", "x": 80, "y": 612, "w": 1760, "h": 100, "opts": { "kid": "kid-c" }, "style": { "panel": "none", "shadow": "none", "ink": "white" } },
-      { "id": "gameday", "type": "widget", "kind": "gameday", "x": 80, "y": 720, "w": 1760, "h": 140, "style": { "panel": "none", "shadow": "none" } },
+      { "id": "kid-a", "type": "widget", "kind": "kidrow", "x": 80, "y": 396, "w": 1760, "h": 88, "opts": { "kid": "kid-a" }, "style": { "panel": "none", "shadow": "none", "ink": "white" } },
+      { "id": "kid-b", "type": "widget", "kind": "kidrow", "x": 80, "y": 492, "w": 1760, "h": 88, "opts": { "kid": "kid-b" }, "style": { "panel": "none", "shadow": "none", "ink": "white" } },
+      { "id": "kid-c", "type": "widget", "kind": "kidrow", "x": 80, "y": 588, "w": 1760, "h": 88, "opts": { "kid": "kid-c" }, "style": { "panel": "none", "shadow": "none", "ink": "white" } },
+      { "id": "gameday", "type": "widget", "kind": "gameday", "x": 80, "y": 684, "w": 1760, "h": 176, "style": { "panel": "none", "shadow": "none" } },
       { "id": "dock", "type": "widget", "kind": "dock", "x": 80, "y": 868, "w": 1760, "h": 140, "opts": { "apps": ["netflix", "youtube", "hulu"] }, "style": { "panel": "solid", "shadow": "none" } }
     ],
     "family": {
