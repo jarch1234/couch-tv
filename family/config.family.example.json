@@ -262,6 +262,9 @@
           ]
         }
       }
-    ]
+    ],
+    "family": {
+      "calendar": true
+    }
   }
 }

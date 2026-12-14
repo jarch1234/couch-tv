@@ -1,4 +1,5 @@
-// The family calendar (family/README.md): what OK on the Today card or the date opens. It opens on
+// The family calendar (family/README.md): what OK on the Today card or the date opens when the config's
+// design.family.calendar is true. It opens on
 // today's events in the week view (weeks start as the Today card's wstart says); OK switches between the
 // week and the month; the arrows move the picked day (Left and Right a day, Up and Down a week) and the
 // left column shows that day's events. Back closes it (widget-detail.js). The events are the same ones
@@ -30,15 +31,15 @@
     return (evs || []).filter(function (x) { return x && x.start < e && x.end > s; })
       .sort(function (a, b) { return (b.allDay ? 1 : 0) - (a.allDay ? 1 : 0) || a.start - b.start; });
   }
-  function nextView(v) { return v === "month" ? "week" : "month"; }
 
-  var API = { moveDay: moveDay, weekOf: weekOf, monthCells: monthCells, eventsOn: eventsOn, nextView: nextView, startOf: startOf };
+  var API = { moveDay: moveDay, weekOf: weekOf, monthCells: monthCells, eventsOn: eventsOn, startOf: startOf };
   if (typeof module !== "undefined" && module.exports) { module.exports = API; return; }
   root.CouchFamilyCalendar = API;
 
   var KINDS = { date: 1, agenda: 1, month: 1 };
+  function design() { return (root.COUCH_CONFIG && root.COUCH_CONFIG.design) || {}; }
   function todayCard() {
-    var objs = root.COUCH_CONFIG && root.COUCH_CONFIG.design && root.COUCH_CONFIG.design.objects;
+    var objs = design().objects;
     for (var i = 0; objs && i < objs.length; i++) if (objs[i] && objs[i].kind === "agenda") return objs[i];
     return null;
   }
@@ -49,7 +50,7 @@
     var src = env.demo ? { events: K.demoEvents() } : K.agendaEvents(card, env);
     // no calendar on this TV yet: the Today card's own set up page, from the Today card or the date
     if (!src) return D.setup(card, env);
-    var evs = src && src.events ? src.events : [];
+    var evs = src.events || [];
     var note = env.demo || src.events ? "" : src.err ? "Your calendar could not be read" : "Reading your calendar";
 
     function when(e) { return e.allDay ? "All day" : K.hhmm(e.start, env); }
@@ -104,7 +105,7 @@
       body.appendChild(E("div", "cwd-small fcal-hint", "", [view === "month" ? "OK for the week. Arrows move the day." : "OK for the month. Arrows move the day."]));
     }
     D.key(function (dir, ok) {
-      if (ok) { view = nextView(view); paint(); return true; }
+      if (ok) { view = view === "month" ? "week" : "month"; paint(); return true; }
       if (dir) { sel = moveDay(sel, dir[0], dir[1]); paint(); return true; }
       return false;
     });
@@ -114,7 +115,7 @@
   function hook() {
     var Dt = root.CouchDetail;
     if (!Dt || !Dt.define) return;
-    Dt.define("famcal", "Calendar", draw, function (kind) { return !!KINDS[kind]; });
+    Dt.define("famcal", "Calendar", draw, function (kind) { return !!KINDS[kind] && !!(design().family || {}).calendar; });
   }
   if (root.CouchDetail) hook(); else if (root.document) root.document.addEventListener("DOMContentLoaded", hook);
 })(typeof window !== "undefined" ? window : this);

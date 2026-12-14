@@ -77,7 +77,7 @@ function ok(c, m) { assert.ok(c, m); n++; }
   ok(it.stocks.opts.tickers.join() === "^GSPC,^DJI,^IXIC", "Markets: the S&P 500, the Dow and the Nasdaq");
   ok(it.news.opts.feed === "npr", "news: US top stories from NPR");
   ok(!it.controls.opts || !Object.keys(it.controls.opts).length, "the Control Centre is the built-in widget as it ships, with nothing set");
-  ok(!ex.design.family, "no family block: the calendar takes its week start from the Today card");
+  ok(JSON.stringify(ex.design.family) === '{"calendar":true}', "the family calendar is switched on, and that is all the family block holds");
   ok(by.keep && by.keep.style && by.keep.style.show === "live", "the example hides an empty Keep watching");
   ok(by.date && by.date.style.panel === "glass" && by.date.style.corners === "pill", "the example's date is a glass pill");
   ok(by.dock && by.dock.opts.apps[0] === "input:HDMI_1", "the example's dock starts with the Apple TV on HDMI 1");

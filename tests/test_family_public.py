@@ -65,7 +65,7 @@ class FamilyPublic(unittest.TestCase):
         self.assertEqual(by_id["keep"]["style"]["show"], "live")
         self.assertEqual(by_id["scores"]["opts"], {"league": "ncaaf", "team": "Clemson", "games": "mine", "zone": "America/New_York"})
         self.assertEqual(by_id["date"]["style"]["corners"], "pill")
-        self.assertNotIn("family", pub["design"])
+        self.assertEqual(pub["design"]["family"], {"calendar": True})
         stocks = [i for i in by_id["extras"]["items"] if i["kind"] == "stocks"][0]
         self.assertEqual(stocks["opts"]["tickers"], ["^GSPC", "^DJI", "^IXIC"])
         # the safe area (about 5%: 54 to 1026 high, 96 to 1824 wide) and nothing in front overlapping

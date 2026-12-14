@@ -42,7 +42,7 @@ The bridge reads `COUCH_CONFIG` when that variable is set, and `config.json` in 
 
 A config that already has the family home keeps its own data. Copy only the layout and the home settings from the example:
 
-1. Replace `design.background` and `design.objects` with the example's, and remove `design.family`.
+1. Replace `design.background`, `design.objects` and `design.family` with the example's.
 2. In `home`, copy `look`, `scenes`, `sun_sync`, `sun_rotate_minutes`, `clock`, `lighter`, `idle_photo_seconds`, `wx_unit` and `start_focus`, and set `home.inputs` to the Apple TV on port 1 (with its `image`).
 3. Set `people` to one person. Keep your own `weather`, `tvs` and `bridge`.
 
@@ -76,7 +76,7 @@ Any team works: change `team`. The table is the one with that team in it.
 
 The built in agenda widget. Its calendar link is entered on the TV (OK on the card while it says Press OK to set it up), is kept on the TV only, and the bridge reads the calendar for it (`POST /api/calendar`, docs/CONFIG.md). There is no calendar link in this folder, and none goes in the config. With no calendar yet, the card says Press OK to set it up.
 
-OK on it, or on the date, opens the family calendar (`own/family-calendar.js`): today's events on the left, this week on the right. OK swaps the week and the month; the arrows move the picked day (Left and Right a day, Up and Down a week) and show its events. Back closes it. With no calendar yet, OK opens the card's set up page.
+OK on it, or on the date, opens the family calendar (`own/family-calendar.js`, switched on by `design.family.calendar`): today's events on the left, this week on the right. OK swaps the week and the month; the arrows move the picked day (Left and Right a day, Up and Down a week) and show its events. Back closes it. With no calendar yet, OK opens the card's set up page.
 
 ## The dock and the Apple TV
 

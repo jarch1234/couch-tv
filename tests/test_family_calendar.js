@@ -55,6 +55,5 @@ ok(C.eventsOn(EVS, C.moveDay(SUN, 1, 0)).length === 0, "an all day event ends at
 ok(C.eventsOn(EVS, C.moveDay(SUN, 0, 1)).map((e) => e.title).join() === "Next week", "Down a week shows that day's events");
 ok(C.eventsOn(null, SUN).length === 0, "no calendar: no events");
 
-ok(C.nextView("week") === "month" && C.nextView("month") === "week" && C.nextView(undefined) === "month", "OK swaps the week and the month");
 
 console.log("OK: " + n + " checks");
