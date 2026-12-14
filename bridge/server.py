@@ -1537,9 +1537,9 @@ async def _appletv_show_link(title, season, episode, allow):
     """(the JustWatch result, the app, the link to hand an Apple TV or None, whether the link reaches the episode)
     for a title: the first free or subscription app allow(provider, app) lets through, never a rent or buy page.
     No result when JustWatch has no title by that name (a near name is another show), no app when none fits."""
-    best, _ = await finder.find(title)
-    norm = lambda t: re.sub(r"[^a-z0-9]+", " ", (t or "").lower()).strip()
-    if not best or norm(best.get("title")) != norm(title):
+    want = finder._norm(title)
+    best = (await finder.find(title))[0] if want else None
+    if not best or finder._norm(best.get("title")) != want:
         return None, None, None, False
     for p in best.get("providers") or []:
         app = apps.BY_ID.get(p.get("service"))
@@ -1548,7 +1548,8 @@ async def _appletv_show_link(title, season, episode, allow):
         if season and best.get("jw_id") and appletv.SHOW_LINKS.get(app["id"], (0, 0, False))[2]:
             try:
                 ep = await finder.episode_providers(best["jw_id"], int(season), episode)
-                eps = [x.get(k) for x in (ep or {}).get("providers") or [] if x.get("service") == app["id"]
+                eps = [x.get(k) for x in (ep or {}).get("providers") or []
+                       if x.get("service") == app["id"] and x.get("kind") not in ("rent", "buy")
                        for k in ("web", "deeplink")]
                 link = appletv.show_link(app["id"], *eps, episode=True)
                 if link:

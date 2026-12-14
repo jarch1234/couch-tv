@@ -370,7 +370,7 @@ SHOW_LINKS = {
                  "https://tv.apple.com/{}", True),
     "youtube": (re.compile(r"youtube\.com/watch\?v=([\w-]{6,20})"), "youtube://watch/{}", False),
     # play.hbomax.com's apple-app-site-association hands /show/*, /movie/* and /video/* to the HBO Max app
-    "hbo-max": (re.compile(r"play\.(?:hbo)?max\.com/((?:show|movie|video/watch)/[^\s?#\"'<>]{1,200})"),
+    "hbo-max": (re.compile(r"^(?:https|intent)://play\.(?:hbo)?max\.com/((?:show|movie|video/watch)/[^\s?#\"'<>]{1,200})"),
                 "https://play.hbomax.com/{}", True),
 }
 

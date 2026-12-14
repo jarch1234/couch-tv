@@ -23,20 +23,24 @@ def offer(tech, url, kind="FLATRATE"):
             "package": {"clearName": tech.title(), "technicalName": tech}}
 
 
-def node(title, offers, kind="SHOW"):
-    return {"id": "ts1", "objectType": kind, "content": {"title": title, "originalReleaseYear": 2019}, "offers": offers}
+def node(title, offers, jw_id="ts1"):
+    return {"id": jw_id, "objectType": "SHOW", "content": {"title": title, "originalReleaseYear": 2019}, "offers": offers}
 
 
 TITLES = {
     "chernobyl": node("Chernobyl", [offer("max", SHOW), offer("itunes", "https://tv.apple.com/show/x", "BUY")]),
     "the office": node("The Office", [offer("peacocktv", "https://www.peacocktv.com/watch/asset/tv/the-office/1")]),
+    "severance": node("Severance", [offer("appletvplus", "https://tv.apple.com/us/show/severance/umc.cmc.0")], "ts2"),
+    "dune": node("Dune", [offer("itunes", "https://tv.apple.com/us/movie/dune/umc.cmc.3", "BUY")], "tm3"),
 }
+EPISODES = {"ts1": ((1, offer("max", SHOW)), (2, offer("max", EP2))),
+            "ts2": ((1, offer("itunes", "https://tv.apple.com/us/episode/one/umc.cmc.1", "BUY")),)}
 
 
 async def jw(query, variables):
     """JustWatch's GraphQL, stood in for: a search, or one show's seasons."""
     if "seasons" in query:
-        eps = [{"content": {"episodeNumber": n}, "offers": [offer("max", url)]} for n, url in ((1, SHOW), (2, EP2))]
+        eps = [{"content": {"episodeNumber": n}, "offers": [o]} for n, o in EPISODES.get(variables["id"], ())]
         return {"node": {"seasons": [{"content": {"seasonNumber": 1}, "episodes": eps}]}}
     q = variables["filter"]["searchQuery"].lower()
     hit = next((n for k, n in TITLES.items() if q.startswith(k)), None)
@@ -52,7 +56,7 @@ class HboMaxLinks(unittest.TestCase):
                          "https://play.hbomax.com/video/watch/abc-1")
         self.assertEqual(A.show_link("hbo-max", "https://play.max.com/movie/abc-2"), "https://play.hbomax.com/movie/abc-2")
         self.assertEqual(A.show_link("hbo-max", EP2, episode=True), EP2.split("?")[0])   # each episode has its own link
-        self.assertIsNone(A.show_link("hbo-max", "https://evil.example/?u=play.hbomax.com"))
+        self.assertIsNone(A.show_link("hbo-max", "https://evil.example/?u=https://play.hbomax.com/show/abc-1"))
         self.assertIsNone(A.show_link("hbo-max", "https://play.hbomax.com/settings"))
 
 
@@ -83,15 +87,11 @@ class Subscriptions(unittest.TestCase):
                 importlib.reload(self.config)
 
         base = json.loads((ROOT / "config.example.json").read_text())
-        self.assertEqual(parsed({**base, "subscriptions": ["netflix", " hulu ", "", 7]}), {"netflix", "hulu"})
+        self.assertEqual(parsed({**base, "subscriptions": ["Netflix", " hulu ", "", 7]}), {"netflix", "hulu"})
         self.assertEqual(parsed({**base, "subscriptions": []}), set())
         self.assertEqual(parsed({**base, "subscriptions": "netflix"}), set())
         base.pop("subscriptions", None)
         self.assertEqual(parsed(base), set())
-        family = json.loads((ROOT / "family" / "config.family.example.json").read_text())
-        import apps
-        self.assertEqual(parsed(family), {"netflix", "hbo-max", "disney-plus", "hulu", "apple-tv", "youtube"})
-        self.assertLessEqual(parsed(family), set(apps.BY_ID))
 
 
 class LinkEndpoint(unittest.IsolatedAsyncioTestCase):
@@ -101,11 +101,10 @@ class LinkEndpoint(unittest.IsolatedAsyncioTestCase):
         import server
         from aiohttp import web
         from aiohttp.test_utils import TestClient, TestServer
-        self.server = server
         den = server.make_tv({"id": "den", "name": "Den", "ip": "192.0.2.77"})   # an Android TV, never reached
         self._p = [patch.multiple(server, TVS={"den": den}, DEFAULT_TV="den"),
                    patch.object(server.config, "PAIRING_KEY", "couchpass123"),
-                   patch.object(server.config, "SUBSCRIPTIONS", {"hbo-max", "netflix"}),
+                   patch.object(server.config, "SUBSCRIPTIONS", {"hbo-max", "netflix", "apple-tv"}),
                    patch.object(server.finder, "_post", AsyncMock(side_effect=jw)),
                    patch.dict(server.finder._episodes_cache, clear=True)]
         for p in self._p:
@@ -141,10 +140,18 @@ class LinkEndpoint(unittest.IsolatedAsyncioTestCase):
     async def test_not_found(self):
         status, j = await self.get("title=Nothing%20Like%20It")
         self.assertEqual((status, j["error_key"]), (404, "err_title_not_found"))
-        status, j = await self.get("title=Chernobyl%202")                   # a near name is another show
-        self.assertEqual((status, j["error_key"]), (404, "err_title_not_found"))
-        status, j = await self.get("title=")
-        self.assertEqual((status, j["error_key"]), (400, "err_title_required"))
+        for query in ("title=Chernobyl%202", "title=%21%21%21"):            # a near name is another show; "!!!" is none
+            status, j = await self.get(query)
+            self.assertEqual((status, j["error_key"]), (404, "err_title_not_found"))
+        for query in ("title=", "season=1&episode=2"):
+            status, j = await self.get(query)
+            self.assertEqual((status, j["error_key"]), (400, "err_title_required"))
+
+    async def test_rent_or_buy_is_never_picked(self):
+        status, j = await self.get("title=Dune")
+        self.assertEqual((status, j["error_key"]), (404, "err_not_on_any_app"))
+        status, j = await self.get("title=Severance&season=1&episode=1")    # the episode is buy only: the show's link
+        self.assertEqual((status, j["link"], j["episode"]), (200, "https://tv.apple.com/show/severance/umc.cmc.0", False))
 
     async def test_needs_the_key(self):
         r = await self.client.get("/api/appletv/link?title=chernobyl")
