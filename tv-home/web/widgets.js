@@ -127,7 +127,7 @@
   function realPx(a) { return a * ((window.innerWidth || 1920) / 1920) * (window.devicePixelRatio || 1); }
   var ROUND_ICON = { youtube: "app-icons/youtube-round" };
   function iconUrl(pkg, env, a) {
-    var d = dataOf(env), c = catApp(pkg);
+    var d = dataOf(env), c = catApp(pkg) || (cat() && cat().idOf ? catApp(cat().idOf(pkg)) : null);
     if (c) {   // a catalogue id: its own picture, the 512 one when the tile is large on this screen (the designer, a missing app)
       var A = cat(), pic = a && A ? A.iconFor(c.id, realPx(a)) : c.icon;
       // Circle icons: an app whose own picture is a wide logo (YouTube) uses a round one, so it is not cut off
@@ -207,7 +207,7 @@
     }
     var name = appName(pkg, env), url = iconUrl(pkg, env, a), c = catApp(pkg);
     var n = E("div", "cw-app", "width:" + px(a) + ";height:" + px(a) + ";padding:" + px(a * 0.08) + ";border-radius:" + px(a * 0.24) + ";font-size:" + px(clamp(a * 0.17, 23, 40)) + (c && !c.icon && /^#[0-9a-f]{6}$/i.test(c.colour) ? ";background:" + c.colour : ""), [name]);
-    if (url && (env.imgOk ? (env.imgOk(url) || /^(https?:|\.\.\/|\/|demo\/|backgrounds\/|app-icons\/)/.test(url)) : true)) {
+    if (url && (env.imgOk ? (env.imgOk(url) || /^(https?:|\.\.\/|\/|demo\/|backgrounds\/|app-icons\/|logos\/)/.test(url)) : true)) {
       var img = document.createElement("img");
       img.alt = ""; img.src = url; img.style.cssText = "position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover";
       img.onerror = function () { if (img.parentNode) img.parentNode.removeChild(img); n.classList.remove("cw-has-icon"); };
