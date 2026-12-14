@@ -1973,7 +1973,8 @@
     // all (with the TV's own apps and All apps at the end, All apps already has them)
     var over = list.length > room && !(more && !named);
     var shown = list.slice(0, over ? Math.max(1, room - 1) : room);
-    if (canAdd(env) && list.length < 12 && shown.length < room) shown.push("add:");
+    // not when apps are left over: that place is the "+N" one, and one more wrapped the row
+    if (canAdd(env) && !over && list.length < 12 && shown.length < room) shown.push("add:");
     var nodes = shown.map(function (p) { return appNode(p, a, env); });
     if (over) nodes.push(moreApps(list.length - shown.length, a, env));
     if (more) nodes.push(stop(E("div", "cw-app cw-more", "width:" + px(a) + ";height:" + px(a) + ";border-radius:" + px(a * 0.24), [ic("more", a * 0.4, "currentColor")]), "more", "", "All apps"));

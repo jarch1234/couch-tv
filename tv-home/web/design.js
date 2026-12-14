@@ -2791,8 +2791,12 @@
       var s = cur && find(S, cur.id);
       if (!s) return { cur: startStop(S), last: null, moved: true };
       var dir = dx + "," + dy, from = { id: cur.id, i: cur.i };
-      // back the way you came: to where you were
-      if (last && last.dir === (-dx) + "," + (-dy) && last.to.id === cur.id && last.to.i === cur.i && find(S, last.from.id)) return { cur: { id: last.from.id, i: last.from.i }, last: null, moved: true };
+      // back the way you came: to where you were. Not Up or Down out of a widget that still has an item
+      // that way: a dock's apps in a row over its last one (Down from Keep watching onto the three-dot
+      // button, then Up went back to Keep watching, never to the apps right above it)
+      var rowAbove = dy && last && last.from.id !== cur.id && s.inner.length && cur.i >= 0 && s.inner[cur.i] &&
+        s.inner.some(function (bx, k) { return k !== cur.i && beyond(s.inner[cur.i], bx, 0, dy) && overlap(s.inner[cur.i], bx, 0) > 1; });
+      if (!rowAbove && last && last.dir === (-dx) + "," + (-dy) && last.to.id === cur.id && last.to.i === cur.i && find(S, last.from.id)) return { cur: { id: last.from.id, i: last.from.i }, last: null, moved: true };
       // inside the widget first
       if (s.inner.length && cur.i >= 0 && s.inner[cur.i]) {
         var ib = s.inner[cur.i];
