@@ -54,15 +54,20 @@ ok(f && f.id === "9" && f.state === "post", "final: Clemson's latest result: " +
 const AT = Date.parse("2026-12-20T00:30:00Z");
 g = board([game("11", "2026-12-20T00:30Z", "pre", "Sat", CLEM(true), team("Harbor State Gulls", "Harbor St", "HBS", false))]);
 ok(g[0].at === AT, "the kickoff reads as the moment ESPN sends");
-ok(WW.kickoff(AT, Date.parse("2026-12-17T15:00:00Z"), false, "America/New_York") === "Sat 7:30pm", "two days before, New York time: " + WW.kickoff(AT, Date.parse("2026-12-17T15:00:00Z"), false, "America/New_York"));
-ok(WW.kickoff(AT, Date.parse("2026-12-17T15:00:00Z"), false) === "Sun 12:30am", "the TV's own clock (UTC here) would say Sunday: " + WW.kickoff(AT, Date.parse("2026-12-17T15:00:00Z"), false));
-const EVE = Date.parse("2026-12-19T23:00:00Z");   // 6pm in New York, already the 19th's 11pm in UTC
-ok(WW.kickoff(AT, EVE, false, "America/New_York") === "7:30pm", "the same evening in New York is today, not tomorrow: " + WW.kickoff(AT, EVE, false, "America/New_York"));
-ok(WW.kickoff(AT, EVE, false) === "Tomorrow 12:30am", "while UTC says tomorrow: " + WW.kickoff(AT, EVE, false));
-ok(WW.kickoff(AT, EVE, true, "America/New_York") === "19:30", "a 24 hour clock: " + WW.kickoff(AT, EVE, true, "America/New_York"));
-const wall = WW.wallIn(AT, "America/New_York");
-ok(wall.getDate() === 19 && wall.getHours() === 19 && wall.getMinutes() === 30, "wallIn: the 19th at 19:30 in New York");
-ok(WW.wallIn(AT, "Not/AZone").getTime() === AT && WW.wallIn(AT).getTime() === AT, "an unknown or missing zone keeps the TV's own clock");
+// the card's status line (widgets.js gameStatus) with the widget's zone, on a TV whose clock says UTC
+const { fakeDocument, fixedDate } = require("./fake-dom");
+const D = fixedDate(Date);
+const wsb = { document: fakeDocument(), Date: D, setInterval: () => 1, clearInterval() {}, setTimeout: () => 1, clearTimeout() {}, console };
+wsb.window = wsb;
+vm.createContext(wsb);
+for (const f of ["widget-web.js", "widgets.js"]) vm.runInContext(fs.readFileSync(path.join(__dirname, "../tv-home/web", f), "utf8"), wsb);
+const status = (now, zone, h24) => { D.set(now); return wsb.window.CouchWidgets.webKit.gameStatus(g[0], { clock24: !!h24 }, zone).text; };
+const BEFORE = Date.parse("2026-12-17T15:00:00Z"), EVE = Date.parse("2026-12-19T23:00:00Z");   // EVE: 6pm in New York, already 11pm in UTC
+ok(status(BEFORE, "America/New_York") === "Sat 7:30pm", "two days before, New York time: " + status(BEFORE, "America/New_York"));
+ok(status(BEFORE, "") === "Sun 12:30am", "the TV's own clock (UTC here) would say Sunday: " + status(BEFORE, ""));
+ok(status(EVE, "America/New_York") === "7:30pm", "the same evening in New York is today, not tomorrow: " + status(EVE, "America/New_York"));
+ok(status(EVE, "") === "Tomorrow 12:30am", "while UTC says tomorrow: " + status(EVE, ""));
+ok(status(EVE, "America/New_York", true) === "19:30", "a 24 hour clock: " + status(EVE, "America/New_York", true));
 
 // 5. the design keeps the zone on a Scores widget, and the family example sets it
 const noop = () => {};

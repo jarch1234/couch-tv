@@ -546,10 +546,10 @@
     if (ZONE_OK[z] === undefined) { try { new Date(0).toLocaleString("en-US", { timeZone: z }); ZONE_OK[z] = true; } catch (e) { ZONE_OK[z] = false; } }
     return ZONE_OK[z] ? z : "";
   }
-  // now, as a wall clock in the widget's time zone reads it: a Date whose own hours, minutes and day are
-  // that zone's, so every clock draws it the way it draws the TV's time
-  function nowIn(o, env) {
-    var d = now(), z = zoneOk(setting(o, env, "zone"));
+  // a moment as a wall clock in time zone z reads it: a Date whose own hours, minutes and day are that
+  // zone's, so every clock draws it the way it draws the TV's time (the TV's own with no z)
+  function wallIn(ms, z) {
+    var d = new Date(ms);
     if (!z) return d;
     try {
       var s = d.toLocaleString("en-US", { timeZone: z, hour12: false, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
@@ -557,6 +557,7 @@
       return m ? new Date(+m[3], +m[1] - 1, +m[2], +m[4] % 24, +m[5], +m[6]) : d;
     } catch (e) { return d; }
   }
+  function nowIn(o, env) { return wallIn(now().getTime(), zoneOk(setting(o, env, "zone"))); }
   // secs: the seconds after the minutes (the digital clock's Show seconds)
   function clockParts(d, o, env, secs) {
     var f = (o.opts || {}).format, h24 = f === "24h" ? true : f === "12h" ? false : !!env.clock24;
@@ -3171,7 +3172,7 @@
     if (mode === "nomine") { webEmpty(root, b, "tv", "Pick your team", "This widget shows only your team's games: pick it in this widget's settings, hold OK on the widget", "Pick a team"); root.setAttribute("data-setup", "sports"); root.setAttribute("data-need", "team"); return null; }
     if (wrong && mode === "mine") { webEmpty(root, b, "tv", tl("{team} is not in the {league}", { team: team, league: realIn }), "Pick your team again in this widget's settings: hold OK on the widget", tl("Not in the {league}", { league: realIn })); return null; }
     var season = WW ? WW.seasonOf(v.games || [], t) : { off: "" };
-    var offWords = season.off === "over" ? tl("The {league} season is over", { league: realIn }) : season.off === "soon" ? tl("The {league} season starts {when}", { league: realIn, when: WW.kickoff(season.at, t, env.clock24, zone) }) : "";
+    var offWords = season.off === "over" ? tl("The {league} season is over", { league: realIn }) : season.off === "soon" ? tl("The {league} season starts {when}", { league: realIn, when: kickIn(season.at, env, zone) }) : "";
     if (!v.games || !v.games.length) { webEmpty(root, b, "tv", tl("No {league} games right now", { league: realIn }), "Scores show here when the next round starts", "No games"); return null; }
     var games = WW ? WW.scoreFilter(v.games, known ? known.name : team, mode, t) : v.games;
     if (!games.length) {
@@ -3180,7 +3181,7 @@
       else webEmpty(root, b, "tv", offWords || "No live games right now", next ? tl("Next: {game}", { game: gameStatus(next, env, zone).text }) : "Live games show here when they start", "None live");
       return null;
     }
-    return { name: name, round: season.off ? "" : v.round || "", stale: v.stale, games: games, zone: zone, off: season.off === "over" ? "Season over" : season.off === "soon" ? tl("Starts {when}", { when: WW.kickoff(season.at, t, env.clock24, zone) }) : "",
+    return { name: name, round: season.off ? "" : v.round || "", stale: v.stale, games: games, zone: zone, off: season.off === "over" ? "Season over" : season.off === "soon" ? tl("Starts {when}", { when: kickIn(season.at, env, zone) }) : "",
       warn: wrong ? tl("{team} is not in the {league}", { team: team, league: realIn }) : "", warnShort: wrong ? tl("Not in the {league}", { league: realIn }) : "" };
   }
   // a result in plain words: "Full time", "Full time, extra time", "Full time, penalties"
@@ -3191,13 +3192,14 @@
     if (m) return "Full time, " + (FULL[m[3].toLowerCase()] || (/^\d+ot$/i.test(m[3]) ? "extra time" : m[3]));
     return d;
   }
+  // when a game starts, as the widget's time zone reads it (the TV's own without one)
+  function kickIn(at, env, zone) { var WW = window.CouchWidgetWeb; return WW ? WW.kickoff(+wallIn(at, zone), +wallIn(now().getTime(), zone), env && env.clock24) : ""; }
   // what a game's status line says: live and how far in, the result, or when it starts (the TV's time, or
   // the widget's own time zone)
   function gameStatus(g, env, zone) {
     if (g.state === "in") return { text: g.detail && !/^(in progress|live)$/i.test(g.detail) ? "Live, " + g.detail : "Live", live: true };
     if (g.state === "post") return { text: resultWords(g.detail) };
-    var WW = window.CouchWidgetWeb;
-    return { text: WW ? WW.kickoff(g.at, now().getTime(), env && env.clock24, zone) : "" };
+    return { text: kickIn(g.at, env, zone) };
   }
   // a cricket score keeps its runs and wickets on a widget ("460/7"); the overs are in the layer
   function shortScore(s) { s = String(s || ""); var i = s.indexOf(" ("); return i > 0 ? s.slice(0, i) : s; }
