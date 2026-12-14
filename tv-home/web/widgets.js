@@ -3159,7 +3159,7 @@
     if (env.demo) v = demoScores();
     else { var rec = webOf(env, "sports", id); if (!webReady(root, b, "tv", "sports", rec)) return null; v = rec.v || { games: [] }; v.stale = !!rec.stale; }
     var real = WW && WW.LEAGUES && WW.LEAGUES[id] ? WW.LEAGUES[id].name : v.league, name = webName(q.label, real, WW && WW.LEAGUES) || real || v.league || "Scores";
-    var t = now().getTime(), team = String(setting(o, env, "team") || "").trim(), mode = setting(o, env, "games") || "all";
+    var t = now().getTime(), team = String(setting(o, env, "team") || "").trim(), mode = setting(o, env, "games") || "all", zone = zoneOk(setting(o, env, "zone"));
     // the team, checked against the competition's own teams: a team from another competition says so
     // "not in" only when the competition's own ladder was read (v.teams): the teams in this round's games
     // are never the whole competition, so a team missing from them just has no game right now
@@ -3169,16 +3169,16 @@
     if (mode === "nomine") { webEmpty(root, b, "tv", "Pick your team", "This widget shows only your team's games: pick it in this widget's settings, hold OK on the widget", "Pick a team"); root.setAttribute("data-setup", "sports"); root.setAttribute("data-need", "team"); return null; }
     if (wrong && mode === "mine") { webEmpty(root, b, "tv", tl("{team} is not in the {league}", { team: team, league: realIn }), "Pick your team again in this widget's settings: hold OK on the widget", tl("Not in the {league}", { league: realIn })); return null; }
     var season = WW ? WW.seasonOf(v.games || [], t) : { off: "" };
-    var offWords = season.off === "over" ? tl("The {league} season is over", { league: realIn }) : season.off === "soon" ? tl("The {league} season starts {when}", { league: realIn, when: WW.kickoff(season.at, t, env.clock24) }) : "";
+    var offWords = season.off === "over" ? tl("The {league} season is over", { league: realIn }) : season.off === "soon" ? tl("The {league} season starts {when}", { league: realIn, when: WW.kickoff(season.at, t, env.clock24, zone) }) : "";
     if (!v.games || !v.games.length) { webEmpty(root, b, "tv", tl("No {league} games right now", { league: realIn }), "Scores show here when the next round starts", "No games"); return null; }
     var games = WW ? WW.scoreFilter(v.games, known ? known.name : team, mode, t) : v.games;
     if (!games.length) {
       var next = WW ? WW.scoreFilter(v.games, known ? known.name : team, "all", t).filter(function (g) { return g.state === "pre"; }).sort(function (x, y) { return x.at - y.at; })[0] : null;
       if (mode === "mine") webEmpty(root, b, "tv", offWords || tl("No {team} game right now", { team: tname }), offWords ? tl("{team}'s games show here when they play again", { team: tname }) : "Their next game shows here once it is on the draw", "No game");
-      else webEmpty(root, b, "tv", offWords || "No live games right now", next ? tl("Next: {game}", { game: gameStatus(next, env).text }) : "Live games show here when they start", "None live");
+      else webEmpty(root, b, "tv", offWords || "No live games right now", next ? tl("Next: {game}", { game: gameStatus(next, env, zone).text }) : "Live games show here when they start", "None live");
       return null;
     }
-    return { name: name, round: season.off ? "" : v.round || "", stale: v.stale, games: games, off: season.off === "over" ? "Season over" : season.off === "soon" ? tl("Starts {when}", { when: WW.kickoff(season.at, t, env.clock24) }) : "",
+    return { name: name, round: season.off ? "" : v.round || "", stale: v.stale, games: games, zone: zone, off: season.off === "over" ? "Season over" : season.off === "soon" ? tl("Starts {when}", { when: WW.kickoff(season.at, t, env.clock24, zone) }) : "",
       warn: wrong ? tl("{team} is not in the {league}", { team: team, league: realIn }) : "", warnShort: wrong ? tl("Not in the {league}", { league: realIn }) : "" };
   }
   // a result in plain words: "Full time", "Full time, extra time", "Full time, penalties"
@@ -3189,12 +3189,13 @@
     if (m) return "Full time, " + (FULL[m[3].toLowerCase()] || (/^\d+ot$/i.test(m[3]) ? "extra time" : m[3]));
     return d;
   }
-  // what a game's status line says: live and how far in, the result, or when it starts (the TV's time)
-  function gameStatus(g, env) {
+  // what a game's status line says: live and how far in, the result, or when it starts (the TV's time, or
+  // the widget's own time zone)
+  function gameStatus(g, env, zone) {
     if (g.state === "in") return { text: g.detail && !/^(in progress|live)$/i.test(g.detail) ? "Live, " + g.detail : "Live", live: true };
     if (g.state === "post") return { text: resultWords(g.detail) };
     var WW = window.CouchWidgetWeb;
-    return { text: WW ? WW.kickoff(g.at, now().getTime(), env && env.clock24) : "" };
+    return { text: WW ? WW.kickoff(g.at, now().getTime(), env && env.clock24, zone) : "" };
   }
   // a cricket score keeps its runs and wickets on a widget ("460/7"); the overs are in the layer
   function shortScore(s) { s = String(s || ""); var i = s.indexOf(" ("); return i > 0 ? s.slice(0, i) : s; }
@@ -3205,8 +3206,8 @@
       fitT(E("span", "", "font-size:" + size + "px;line-height:1.2;margin-left:12px;font-weight:720;flex:none;text-align:right;max-width:45%;" + WRAP + "opacity:" + (dim ? 0.7 : 1), [shortScore(t.score)]))]);
   }
   function statusLine(st, a) { return fitT(E("div", "", WRAP + "font-size:24px;line-height:1.25;margin-top:6px;font-weight:700;text-align:" + a + ";color:" + (st.live ? "#ff453a" : "var(--sub)"), [st.text])); }
-  function gameBlock(g, env, a) {
-    return E("div", "cw-col", "padding:12px 18px;border-radius:22px;min-width:0;flex:none;background:rgba(255,255,255," + (g.mine ? ".16" : ".08") + ")", [teamRow(g.teams[0], g, 29), E("div", "", "height:6px"), teamRow(g.teams[1], g, 29), statusLine(gameStatus(g, env), a)]);
+  function gameBlock(g, env, a, zone) {
+    return E("div", "cw-col", "padding:12px 18px;border-radius:22px;min-width:0;flex:none;background:rgba(255,255,255," + (g.mine ? ".16" : ".08") + ")", [teamRow(g.teams[0], g, 29), E("div", "", "height:6px"), teamRow(g.teams[1], g, 29), statusLine(gameStatus(g, env, zone), a)]);
   }
   R.sports = function (root, o, b, env) {
     var V = scoresOf(root, o, b, env), a = alignOf(o);
@@ -3215,7 +3216,7 @@
     var live = V.games.some(function (g) { return g.state === "in"; }), right = V.stale ? { text: "Not updated lately" } : live ? { text: "Live now", colour: "#ff453a" } : V.off ? { text: V.off } : V.round ? { text: V.round } : null;
     var blocks = V.warn ? [line(V.warn, 24, "color:var(--sub);margin-top:6px", a, 3)] : [];
     for (var r = 0; r * cols < n; r++) {
-      var row = V.games.slice(r * cols, Math.min(n, r * cols + cols)).map(function (g, i) { var el = gameBlock(g, env, a); el.style.width = px(cw); if (i) el.style.marginLeft = "16px"; return el; });
+      var row = V.games.slice(r * cols, Math.min(n, r * cols + cols)).map(function (g, i) { var el = gameBlock(g, env, a, V.zone); el.style.width = px(cw); if (i) el.style.marginLeft = "16px"; return el; });
       blocks.push(dropT(E("div", "cw-row", "align-items:stretch;justify-content:" + jc(a) + ";flex:none;margin-top:" + (r ? 12 : 14) + "px", row), r === 0 ? 1 : 2));
     }
     webBody(root, a, [webHead("tv", V.name, a, right)].concat(blocks));
@@ -3664,7 +3665,7 @@
     if (!V) return;
     var g = V.games[0];
     // a team from another competition: said where the first game's status would be
-    webBody(root, a, [teamRow(g.teams[0], g, 25), E("div", "", "height:4px;flex:none"), teamRow(g.teams[1], g, 25), V.warn ? statusLine({ text: V.warnShort, live: true }, a) : dropT(statusLine(gameStatus(g, env), a), 2)]);
+    webBody(root, a, [teamRow(g.teams[0], g, 25), E("div", "", "height:4px;flex:none"), teamRow(g.teams[1], g, 25), V.warn ? statusLine({ text: V.warnShort, live: true }, a) : dropT(statusLine(gameStatus(g, env, V.zone), a), 2)]);
   };
   CR.stocks = function (root, o, b, env) {
     var V = stocksOf(root, o, b, env), a = alignOf(o), WW = window.CouchWidgetWeb;

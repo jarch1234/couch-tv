@@ -1013,7 +1013,7 @@
     if (env.demo) v = wk().demoScores ? wk().demoScores() : { games: [] };
     else { rec = webRec(env, "sports", id); if (!rec || !rec.ok || !rec.v || !rec.v.games || !rec.v.games.length) return B.setup(o, env); v = rec.v; }
     // Which games: only my team, or live games and my team, as the widget shows them (else the whole round)
-    var mode = kit().setting(o, env, "games"), team = kit().setting(o, env, "team");
+    var mode = kit().setting(o, env, "games"), team = kit().setting(o, env, "team"), zone = window.CouchWidgets && window.CouchWidgets.zoneOk ? window.CouchWidgets.zoneOk(kit().setting(o, env, "zone")) : "";
     var games = (WW && mode && mode !== "all" && team ? WW.scoreFilter(v.games, team, mode, Date.now()) : v.games).slice().sort(function (a, b) { return a.at - b.at; });
     if (!games.length) games = v.games.slice().sort(function (a, b) { return a.at - b.at; });
     // the household's team: its games first (a big round, like college football's, has more than fit), and its
@@ -1031,7 +1031,7 @@
         E("span", "cwd-big", "font-size:" + (String(t.score).length > 5 ? Math.round(big * 0.6) : big) + "px;white-space:nowrap;margin-left:14px;opacity:" + (dim ? 0.7 : 1), [String(t.score || "")])]);
     };
     var grid = E("div", "cwd-grid cwd-grow", "align-content:flex-start;margin-top:26px" + (table ? ";width:" + room + "px;flex:none" : ""), shown.map(function (g) {
-      var st = wk().gameStatus ? wk().gameStatus(g, env) : { text: "" };
+      var st = wk().gameStatus ? wk().gameStatus(g, env, zone) : { text: "" };
       return F(E("div", "cwd-game", "width:" + w + "px;padding:" + (cols <= 2 ? "24px 32px" : "18px 24px"), [team(g.teams[0], g), team(g.teams[1], g), E("div", "cwd-small cwd-ell", "margin-top:8px;color:" + (st.live ? "#ff453a" : "rgba(255,255,255,.7)"), [[g.title, st.text, g.tv ? tl("On {tv}", { tv: g.tv }) : ""].filter(Boolean).join(". ")])]),
         null, (g.teams[0].name || "") + " v " + (g.teams[1].name || ""));
     }));

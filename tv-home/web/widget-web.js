@@ -256,12 +256,13 @@
     if (mode === "live") return g.filter(function (x) { return x.state === "in" || x.mine; });
     return g;
   }
-  // the games in the order a widget shows them: live first, then the household's team, then the
-  // latest results, then what is next
+  // the games in the order a widget shows them: live first (the household's team's own live game before
+  // the others), then the household's team (its next game, else its latest result), then the latest
+  // results, then what is next
   function scoreOrder(games, team, now) {
     var exact = !!team && (games || []).some(function (g) { return g.teams.some(function (t) { return isTeam(team, t, true); }); });
     var mine = function (g) { return !!team && g.teams.some(function (t) { return isTeam(team, t, exact); }); };
-    var rank = function (g) { return g.state === "in" ? 0 : mine(g) ? 1 : g.state === "post" ? 2 : 3; };
+    var rank = function (g) { var m = mine(g); return g.state === "in" ? (m ? 0 : 1) : m ? (g.state === "pre" ? 2 : 3) : g.state === "post" ? 4 : 5; };
     return games.slice().sort(function (a, b) {
       var d = rank(a) - rank(b);
       if (d) return d;
@@ -269,10 +270,22 @@
     }).map(function (g) { g = JSON.parse(JSON.stringify(g)); g.mine = mine(g); return g; });
   }
   var WEEKDAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-  // when a game starts, in the TV's own time: "7:40pm", "Tomorrow 7:40pm", "Sat 7:40pm", "17 Mar"
-  function kickoff(at, now, h24) {
+  // a moment as a wall clock in an IANA time zone reads it: a Date whose own hours and day are that zone's
+  // (the TV's own when the zone is left out or this TV does not know it)
+  function wallIn(ms, zone) {
+    var d = new Date(ms);
+    if (!zone) return d;
+    try {
+      var s = d.toLocaleString("en-US", { timeZone: zone, hour12: false, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      var m = /(\d{1,2})\/(\d{1,2})\/(\d{4}),?\s*(\d{1,2}):(\d{2}):(\d{2})/.exec(s);
+      return m ? new Date(+m[3], +m[1] - 1, +m[2], +m[4] % 24, +m[5], +m[6]) : d;
+    } catch (e) { return d; }
+  }
+  // when a game starts, in the TV's own time (or the widget's time zone): "7:40pm", "Tomorrow 7:40pm",
+  // "Sat 7:40pm", "17 Mar"
+  function kickoff(at, now, h24, zone) {
     if (!at) return "";
-    var d = new Date(at), n = new Date(now || Date.now());
+    var d = wallIn(at, zone), n = wallIn(now || Date.now(), zone);
     var hm = h24 ? d.getHours() + ":" + ("0" + d.getMinutes()).slice(-2) : ((d.getHours() % 12) || 12) + ":" + ("0" + d.getMinutes()).slice(-2) + (d.getHours() < 12 ? "am" : "pm");
     var day = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(n.getFullYear(), n.getMonth(), n.getDate())) / 86400000);
     if (day === 0) return hm;
@@ -562,7 +575,7 @@
   var API = {
     FEEDS: FEEDS, FEED_DEFAULT: FEED_DEFAULT, SOURCES: SOURCES,
     feedOf: feedOf, plain: plain, parseRss: parseRss, ago: ago,
-    LEAGUES: LEAGUES, LEAGUE_DEFAULT: LEAGUE_DEFAULT, leagueOf: leagueOf, parseScores: parseScores, scoreOrder: scoreOrder, kickoff: kickoff,
+    LEAGUES: LEAGUES, LEAGUE_DEFAULT: LEAGUE_DEFAULT, leagueOf: leagueOf, parseScores: parseScores, scoreOrder: scoreOrder, kickoff: kickoff, wallIn: wallIn,
     parseTeams: parseTeams, parseLadder: parseLadder, tableOf: tableOf, teamList: teamList, isTeam: isTeam, teamOf: teamOf, seasonOf: seasonOf, scoreFilter: scoreFilter,
     SYMBOL: SYMBOL, TICKERS_DEFAULT: TICKERS_DEFAULT, TICKER_NAMES: TICKER_NAMES, tickersOf: tickersOf, parseSpark: parseSpark, price: price, change: change,
     routeKey: routeKey, routeUrl: routeUrl, parseRoute: parseRoute, leaveBy: leaveBy, picks: picks, PAUSABLE: PAUSABLE, pausedOf: pausedOf,
