@@ -28,7 +28,6 @@ let g = board([
 ]);
 let f = first(g, NOW);
 ok(f && f.id === "2" && f.state === "in", "live: Clemson's live game first: " + JSON.stringify(f && f.id));
-ok(WW.scoreOrder(g, "Clemson", NOW)[0].id === "2", "and first in the whole round too");
 
 // 2. upcoming: no Clemson game on, so its next game, not last week's result or another team's live game
 g = board([

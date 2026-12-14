@@ -256,13 +256,12 @@
     if (mode === "live") return g.filter(function (x) { return x.state === "in" || x.mine; });
     return g;
   }
-  // the games in the order a widget shows them: live first (the household's team's own live game before
-  // the others), then the household's team (its next game, else its latest result), then the latest
-  // results, then what is next
+  // the games in the order a widget shows them: live first, then the household's team (its next game,
+  // else its latest result), then the latest results, then what is next
   function scoreOrder(games, team, now) {
     var exact = !!team && (games || []).some(function (g) { return g.teams.some(function (t) { return isTeam(team, t, true); }); });
     var mine = function (g) { return !!team && g.teams.some(function (t) { return isTeam(team, t, exact); }); };
-    var rank = function (g) { var m = mine(g); return g.state === "in" ? (m ? 0 : 1) : m ? (g.state === "pre" ? 2 : 3) : g.state === "post" ? 4 : 5; };
+    var rank = function (g) { return g.state === "in" ? 0 : mine(g) ? (g.state === "pre" ? 1 : 2) : g.state === "post" ? 3 : 4; };
     return games.slice().sort(function (a, b) {
       var d = rank(a) - rank(b);
       if (d) return d;
