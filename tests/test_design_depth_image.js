@@ -59,7 +59,7 @@ ok(o.depth_image === PNG && o.depth === true, "a scene with its own cut out: the
 // 2. drawing: the hills layer takes the design's own cut out (css() and background() share depthSrc)
 const src = fs.readFileSync(path.join(web, "design.js"), "utf8");
 ok(/function depthSrc\(bg, src\)[\s\S]{0,260}depthImgOk\(bg\.depth_image\)/.test(src), "the depth layer uses the design's own cut out first");
-ok(/var fgSrc = depthSrc\(bg, src\);/.test(src) && /depthSrc\(obj\(d\.background\), src\)/.test(src), "the style and the layer both ask depthSrc");
+ok(/var fgSrc = depthSrc\(bg, src\);/.test(src) && /var bgd = obj\(d\.background\)[^;]*depthSrc\(bgd, src\)/.test(src), "the style and the layer both ask depthSrc");
 ok(/#cd-depth\{position:fixed[^"]*z-index:1/.test(src), "still between the back (0) and front (3) widgets");
 
 // 3. by code from the store: kept only when its first bytes are a real PNG or WebP

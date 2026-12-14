@@ -390,17 +390,19 @@
       tizen.systeminfo.getPropertyValue("VIDEOSOURCE", function (info) {
         var list = (info && info.connected) || [], src = null;
         list.forEach(function (s) { if (s.type === "HDMI" && s.number === port) src = s; });
-        if (!src) {
-          failed("HDMI " + port + " not connected", "The TV lists: " +
-            (list.map(function (s) { return s.type + " " + s.number; }).join(", ") || "nothing"));
-          return;
-        }
+        // a device asleep on the port (an Apple TV) is left out of "connected": ask for the port anyway
+        var listed = !!src;
+        if (!listed) src = { type: "HDMI", number: port };
         tizen.tvwindow.setSource(src, function () {
           try {
             tizen.tvwindow.show(function () { skyOn = true; }, function (e) { failed("show", e); },
               ["0", "0", "100%", "100%"], "MAIN", "FRONT");
           } catch (e) { failed("show", e); }
-        }, function (e) { failed("setSource", e); });
+        }, function (e) {
+          if (listed) failed("setSource", e);
+          else failed("HDMI " + port + " not connected", "The TV lists: " +
+            (list.map(function (s) { return s.type + " " + s.number; }).join(", ") || "nothing"));
+        });
       }, function (e) { failed("list inputs", e); });
     } catch (e) { failed("start", e); }
     return true;
