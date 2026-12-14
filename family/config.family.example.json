@@ -1,0 +1,95 @@
+{
+  "bridge": {
+    "host": "192.0.2.20",
+    "port": 5400,
+    "fallback_hosts": [],
+    "pairing_key": ""
+  },
+  "default_tv": "lounge",
+  "tvs": [
+    {
+      "id": "lounge",
+      "name": "Lounge",
+      "kind": "samsung",
+      "ip": "192.0.2.10",
+      "mac": "SET_YOUR_TV_MAC",
+      "open_on_power_on": false
+    }
+  ],
+  "people": [
+    { "id": "person1", "name": "Person 1" },
+    { "id": "person2", "name": "Person 2" }
+  ],
+  "ask": { "enabled": false },
+  "weather": {
+    "lat": 30.2672,
+    "lon": -97.7431,
+    "place": "Austin",
+    "timezone": "America/Chicago"
+  },
+  "country": "US",
+  "home": {
+    "look": "night",
+    "scenes": ["night"],
+    "scene_seconds": 20,
+    "dock_size": 10,
+    "clock": "12h",
+    "inputs": [
+      { "port": 2, "label": "Apple TV (Disney+, Apple TV+)", "icon": "hdmi" }
+    ]
+  },
+  "design": {
+    "v": 1,
+    "owner_config": true,
+    "home": { "scenes": ["night"], "clock": "12h" },
+    "background": { "colour": "#14141c" },
+    "objects": [
+      { "id": "clock", "type": "widget", "kind": "clock", "x": 80, "y": 60, "w": 640, "h": 110, "opts": { "format": "12h", "date": true, "align": "left" }, "style": { "panel": "none", "shadow": "none", "ink": "white" } },
+      { "id": "date", "type": "widget", "kind": "date", "x": 740, "y": 70, "w": 400, "h": 90, "opts": { "show": "date", "align": "left" }, "style": { "panel": "none", "shadow": "none", "ink": "white" } },
+      { "id": "weather", "type": "widget", "kind": "weather", "x": 1160, "y": 60, "w": 680, "h": 110, "style": { "panel": "none", "shadow": "none", "ink": "white" } },
+      { "id": "people", "type": "widget", "kind": "people", "x": 80, "y": 178, "w": 1760, "h": 72, "style": { "panel": "solid", "shadow": "none" } },
+      { "id": "keep", "type": "widget", "kind": "keeprow", "x": 80, "y": 258, "w": 1760, "h": 130, "opts": { "label": "Keep watching" }, "style": { "panel": "solid", "shadow": "none" } },
+      { "id": "kid-a", "type": "widget", "kind": "kidrow", "x": 80, "y": 396, "w": 1760, "h": 100, "opts": { "kid": "kid-a" }, "style": { "panel": "none", "shadow": "none", "ink": "white" } },
+      { "id": "kid-b", "type": "widget", "kind": "kidrow", "x": 80, "y": 504, "w": 1760, "h": 100, "opts": { "kid": "kid-b" }, "style": { "panel": "none", "shadow": "none", "ink": "white" } },
+      { "id": "kid-c", "type": "widget", "kind": "kidrow", "x": 80, "y": 612, "w": 1760, "h": 100, "opts": { "kid": "kid-c" }, "style": { "panel": "none", "shadow": "none", "ink": "white" } },
+      { "id": "gameday", "type": "widget", "kind": "gameday", "x": 80, "y": 720, "w": 1760, "h": 140, "style": { "panel": "none", "shadow": "none" } },
+      { "id": "dock", "type": "widget", "kind": "dock", "x": 80, "y": 868, "w": 1760, "h": 140, "opts": { "apps": ["netflix", "youtube", "hulu"] }, "style": { "panel": "solid", "shadow": "none" } }
+    ],
+    "family": {
+      "kids": [
+        {
+          "id": "kid-a",
+          "name": "Kid A",
+          "shows": [
+            { "title": "Space Picnic", "app": "Netflix" },
+            { "title": "Moon Market", "app": "YouTube" }
+          ]
+        },
+        {
+          "id": "kid-b",
+          "name": "Kid B",
+          "shows": [
+            { "title": "River Band", "app": "Hulu" },
+            { "title": "Paper Planets", "app": "Netflix" }
+          ]
+        },
+        {
+          "id": "kid-c",
+          "name": "Kid C",
+          "shows": [
+            { "title": "Cloud Bakery", "app": "YouTube" },
+            { "title": "Quiet Comets", "app": "Hulu" }
+          ]
+        }
+      ],
+      "gameday": {
+        "team": "Valley FC",
+        "colours": { "primary": "#F56600", "secondary": "#522D80" },
+        "ok_target": { "type": "input", "port": 2 },
+        "games": [
+          { "date": "2027-03-14", "opponent": "North Ridge", "time": "7:30 pm", "channel": "Sports Net" }
+        ]
+      }
+    }
+  }
+}
