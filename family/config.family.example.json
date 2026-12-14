@@ -32,6 +32,14 @@
     "timezone": "America/Chicago"
   },
   "country": "US",
+  "subscriptions": [
+    "netflix",
+    "hbo-max",
+    "disney-plus",
+    "hulu",
+    "apple-tv",
+    "youtube"
+  ],
   "home": {
     "look": "night",
     "scenes": [

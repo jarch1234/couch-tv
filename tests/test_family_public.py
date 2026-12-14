@@ -34,6 +34,11 @@ class FamilyPublic(unittest.TestCase):
         with open(os.path.join(ROOT, "family", "config.family.example.json")) as f:
             raw = json.load(f)
         pub = public_for(raw)
+        # the services the family pays for, by their catalogue ids (bridge/apps.py)
+        import apps
+        import config
+        self.assertEqual(config.SUBSCRIPTIONS, {"netflix", "hbo-max", "disney-plus", "hulu", "apple-tv", "youtube"})
+        self.assertLessEqual(config.SUBSCRIPTIONS, set(apps.BY_ID))
         tv = raw["tvs"][0]
         self.assertEqual(set(tv), {"id", "name", "kind", "ip", "mac", "open_on_power_on"})
         self.assertEqual(tv["kind"], "samsung")

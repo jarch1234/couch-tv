@@ -86,6 +86,9 @@ _COUNTRY_NAMES = {
     "RO": "Romania", "CN": "China",
 }
 COUNTRY_NAME = CONFIG.get("country_name") or _COUNTRY_NAMES.get(COUNTRY, COUNTRY)
+# The apps this home pays for (apps.py ids): only these are picked to play a show. Empty or missing: any app.
+_subs = CONFIG.get("subscriptions")
+SUBSCRIPTIONS = {s.strip().lower() for s in _subs if isinstance(s, str) and s.strip()} if isinstance(_subs, list) else set()
 # The home's time zone, for times the bridge writes down: "timezone" under "weather".
 TIMEZONE = WEATHER.get("timezone") or "UTC"
 

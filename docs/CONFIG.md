@@ -1008,6 +1008,7 @@ is the safe way to use the phone remote away from home.
 | `weather` | `lat`, `lon`, `place`, `timezone`, for the weather on the home (Open-Meteo, no key). A suburb or city is enough; never a home address. `timezone` (for example `Europe/London`) is also the time zone the bridge writes times in. |
 | `country` [`IT` for Italian, `DE` for German, `BE` for Dutch, `RS` for Serbian, `IL` for Hebrew, `CZ` for Czech, `PL` for Polish, `BR` for Brazilian Portuguese, `SA` for Arabic, `RO` for Romanian, `CN` for Simplified Chinese, `KR` for Korean, else `AU`] | Two letter code, for where shows stream (JustWatch), the country in links to Apple TV and Prime Video, and the country Claude is told about. |
 | `country_name` | Optional: what to call the country in Claude's prompts, if the built-in list does not know your code. |
+| `subscriptions` [] | The apps this home pays for, by their ids in `bridge/apps.py` (for example `["netflix", "hbo-max", "disney-plus"]`). Play, Claude's picks and `GET /api/appletv/link` only pick these; the others still show where a show streams, as not playable. A `service` named in `POST /api/play` still opens that app. Empty or left out: any app. |
 | `client_name` ["Couch TV bridge"] | The name the TV shows for the bridge in its list of paired remotes. Set it before `pair_tv.py`; changing it later means pairing again. |
 | `screens` [] | Extra screens the TV can open, for example a computer through Moonlight. |
 
