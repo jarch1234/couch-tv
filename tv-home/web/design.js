@@ -2302,7 +2302,10 @@
   function escapeKeys() {
     var BACK = ["Escape", "Esc", "Backspace", "GoBack", "BrowserBack"];
     var isBack = function (e) { return BACK.indexOf(e.key) >= 0 || e.keyCode === 27 || e.keyCode === 8 || e.keyCode === 10009 || e.keyCode === 461; };
-    document.addEventListener("keydown", function (e) { if (isBack(e)) backPress(!!e.repeat); }, true);
+    // a Back that closes something (a detail layer, a menu, a move) is not a press towards switching off,
+    // the same as the Android apps' Back (CouchDesign.back below)
+    var closing = function () { return !!ASK || document.documentElement.classList.contains("idle-photo") || !!(window.CouchDetail && window.CouchDetail.isOpen()) || (typeof NAV !== "undefined" && NAV && (NAV.sheetOpen() || NAV.moving())); };
+    document.addEventListener("keydown", function (e) { if (isBack(e) && !closing()) backPress(!!e.repeat); }, true);
     document.addEventListener("keyup", function (e) { if (isBack(e)) held = 0; }, true);
   }
   function escapeDesign() {
@@ -3315,6 +3318,8 @@
         return;
       }
       if (!ours()) return;
+      // Back at the widget home with nothing open: it stays here, never out to the TV's own home
+      if (backKey(e) && !MOVING && !DESIGNER) { e.preventDefault(); e.stopPropagation(); return; }
       if (MOVING) {
         // moving an app: Left and Right (Up and Down too) carry it along; OK or Back puts it down
         e.preventDefault(); e.stopPropagation();
