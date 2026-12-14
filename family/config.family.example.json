@@ -168,6 +168,9 @@
               "label": "Christmas",
               "month": 12,
               "day": 25
+            },
+            "style": {
+              "panel": "glass"
             }
           },
           {
@@ -191,6 +194,9 @@
                 "^DJI",
                 "^IXIC"
               ]
+            },
+            "style": {
+              "panel": "glass"
             }
           },
           {
