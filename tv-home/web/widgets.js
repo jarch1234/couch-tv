@@ -135,9 +135,11 @@
       return pic ? CW.base + pic : null;
     }
     if (/^input:/.test(pkg)) { var pin = pinned(env, pkg); return pin && pin.image ? pin.image : null; }   // an input tile: its home.inputs picture, else its name
-    if (!env.demo && d.iconUrl) { try { return d.iconUrl(pkg); } catch (e) { return null; } }
+    // the TV's own picture first; else the catalogue's, for a package it knows that has one
+    var A = cat(), k = A && A.idOf ? catApp(A.idOf(pkg)) : null, own = k && k.icon ? CW.base + k.icon : null;
+    if (!env.demo && d.iconUrl) { try { return d.iconUrl(pkg) || own; } catch (e) { return own; } }
     if (d.iconUrl) { try { var u = d.iconUrl(pkg); if (u) return u; } catch (e2) {} }
-    return APPS[pkg] ? CW.logoBase + pkg + ".png" : null;
+    return APPS[pkg] ? CW.logoBase + pkg + ".png" : own;
   }
   function appName(pkg, env) {
     if (pkg === "tvsettings") return "TV settings";
@@ -207,7 +209,7 @@
     }
     var name = appName(pkg, env), url = iconUrl(pkg, env, a), c = catApp(pkg);
     var n = E("div", "cw-app", "width:" + px(a) + ";height:" + px(a) + ";padding:" + px(a * 0.08) + ";border-radius:" + px(a * 0.24) + ";font-size:" + px(clamp(a * 0.17, 23, 40)) + (c && !c.icon && /^#[0-9a-f]{6}$/i.test(c.colour) ? ";background:" + c.colour : ""), [name]);
-    if (url && (env.imgOk ? (env.imgOk(url) || /^(https?:|\.\.\/|\/|demo\/|backgrounds\/|app-icons\/)/.test(url)) : true)) {
+    if (url && (env.imgOk ? (env.imgOk(url) || /^(https?:|\.\.\/|\/|demo\/|backgrounds\/|app-icons\/|logos\/)/.test(url)) : true)) {
       var img = document.createElement("img");
       img.alt = ""; img.src = url; img.style.cssText = "position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover";
       img.onerror = function () { if (img.parentNode) img.parentNode.removeChild(img); n.classList.remove("cw-has-icon"); };
@@ -544,10 +546,10 @@
     if (ZONE_OK[z] === undefined) { try { new Date(0).toLocaleString("en-US", { timeZone: z }); ZONE_OK[z] = true; } catch (e) { ZONE_OK[z] = false; } }
     return ZONE_OK[z] ? z : "";
   }
-  // now, as a wall clock in the widget's time zone reads it: a Date whose own hours, minutes and day are
-  // that zone's, so every clock draws it the way it draws the TV's time
-  function nowIn(o, env) {
-    var d = now(), z = zoneOk(setting(o, env, "zone"));
+  // a moment as a wall clock in time zone z reads it: a Date whose own hours, minutes and day are that
+  // zone's, so every clock draws it the way it draws the TV's time (the TV's own with no z)
+  function wallIn(ms, z) {
+    var d = new Date(ms);
     if (!z) return d;
     try {
       var s = d.toLocaleString("en-US", { timeZone: z, hour12: false, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
@@ -555,6 +557,7 @@
       return m ? new Date(+m[3], +m[1] - 1, +m[2], +m[4] % 24, +m[5], +m[6]) : d;
     } catch (e) { return d; }
   }
+  function nowIn(o, env) { return wallIn(now().getTime(), zoneOk(setting(o, env, "zone"))); }
   // secs: the seconds after the minutes (the digital clock's Show seconds)
   function clockParts(d, o, env, secs) {
     var f = (o.opts || {}).format, h24 = f === "24h" ? true : f === "12h" ? false : !!env.clock24;
@@ -1973,7 +1976,8 @@
     // all (with the TV's own apps and All apps at the end, All apps already has them)
     var over = list.length > room && !(more && !named);
     var shown = list.slice(0, over ? Math.max(1, room - 1) : room);
-    if (canAdd(env) && list.length < 12 && shown.length < room) shown.push("add:");
+    // not when apps are left over: that place is the "+N" one, and one more wrapped the row
+    if (canAdd(env) && !over && list.length < 12 && shown.length < room) shown.push("add:");
     var nodes = shown.map(function (p) { return appNode(p, a, env); });
     if (over) nodes.push(moreApps(list.length - shown.length, a, env));
     if (more) nodes.push(stop(E("div", "cw-app cw-more", "width:" + px(a) + ";height:" + px(a) + ";border-radius:" + px(a * 0.24), [ic("more", a * 0.4, "currentColor")]), "more", "", "All apps"));
@@ -3113,7 +3117,7 @@
   function feedFor(v, env) {
     if (v && v !== "auto") return v;
     var c = String(dataOf(env).country || "").toUpperCase();
-    return c === "GB" || c === "UK" ? "bbc" : c === "NZ" ? "rnz" : "abc";
+    return c === "GB" || c === "UK" ? "bbc" : c === "NZ" ? "rnz" : c === "US" ? "npr" : "abc";
   }
   function newsOf(root, o, b, env) {
     var WW = window.CouchWidgetWeb, q = op(o), feed = WW ? WW.feedOf(feedFor(setting(o, env, "feed"), env)) : "abc", src = WW ? WW.FEEDS[feed].name : "", name = webName(q.label, src, WW ? WW.FEEDS : null) || src || "Headlines";
@@ -3158,7 +3162,7 @@
     if (env.demo) v = demoScores();
     else { var rec = webOf(env, "sports", id); if (!webReady(root, b, "tv", "sports", rec)) return null; v = rec.v || { games: [] }; v.stale = !!rec.stale; }
     var real = WW && WW.LEAGUES && WW.LEAGUES[id] ? WW.LEAGUES[id].name : v.league, name = webName(q.label, real, WW && WW.LEAGUES) || real || v.league || "Scores";
-    var t = now().getTime(), team = String(setting(o, env, "team") || "").trim(), mode = setting(o, env, "games") || "all";
+    var t = now().getTime(), team = String(setting(o, env, "team") || "").trim(), mode = setting(o, env, "games") || "all", zone = zoneOk(setting(o, env, "zone"));
     // the team, checked against the competition's own teams: a team from another competition says so
     // "not in" only when the competition's own ladder was read (v.teams): the teams in this round's games
     // are never the whole competition, so a team missing from them just has no game right now
@@ -3168,16 +3172,16 @@
     if (mode === "nomine") { webEmpty(root, b, "tv", "Pick your team", "This widget shows only your team's games: pick it in this widget's settings, hold OK on the widget", "Pick a team"); root.setAttribute("data-setup", "sports"); root.setAttribute("data-need", "team"); return null; }
     if (wrong && mode === "mine") { webEmpty(root, b, "tv", tl("{team} is not in the {league}", { team: team, league: realIn }), "Pick your team again in this widget's settings: hold OK on the widget", tl("Not in the {league}", { league: realIn })); return null; }
     var season = WW ? WW.seasonOf(v.games || [], t) : { off: "" };
-    var offWords = season.off === "over" ? tl("The {league} season is over", { league: realIn }) : season.off === "soon" ? tl("The {league} season starts {when}", { league: realIn, when: WW.kickoff(season.at, t, env.clock24) }) : "";
+    var offWords = season.off === "over" ? tl("The {league} season is over", { league: realIn }) : season.off === "soon" ? tl("The {league} season starts {when}", { league: realIn, when: kickIn(season.at, env, zone) }) : "";
     if (!v.games || !v.games.length) { webEmpty(root, b, "tv", tl("No {league} games right now", { league: realIn }), "Scores show here when the next round starts", "No games"); return null; }
     var games = WW ? WW.scoreFilter(v.games, known ? known.name : team, mode, t) : v.games;
     if (!games.length) {
       var next = WW ? WW.scoreFilter(v.games, known ? known.name : team, "all", t).filter(function (g) { return g.state === "pre"; }).sort(function (x, y) { return x.at - y.at; })[0] : null;
       if (mode === "mine") webEmpty(root, b, "tv", offWords || tl("No {team} game right now", { team: tname }), offWords ? tl("{team}'s games show here when they play again", { team: tname }) : "Their next game shows here once it is on the draw", "No game");
-      else webEmpty(root, b, "tv", offWords || "No live games right now", next ? tl("Next: {game}", { game: gameStatus(next, env).text }) : "Live games show here when they start", "None live");
+      else webEmpty(root, b, "tv", offWords || "No live games right now", next ? tl("Next: {game}", { game: gameStatus(next, env, zone).text }) : "Live games show here when they start", "None live");
       return null;
     }
-    return { name: name, round: season.off ? "" : v.round || "", stale: v.stale, games: games, off: season.off === "over" ? "Season over" : season.off === "soon" ? tl("Starts {when}", { when: WW.kickoff(season.at, t, env.clock24) }) : "",
+    return { name: name, round: season.off ? "" : v.round || "", stale: v.stale, games: games, zone: zone, off: season.off === "over" ? "Season over" : season.off === "soon" ? tl("Starts {when}", { when: kickIn(season.at, env, zone) }) : "",
       warn: wrong ? tl("{team} is not in the {league}", { team: team, league: realIn }) : "", warnShort: wrong ? tl("Not in the {league}", { league: realIn }) : "" };
   }
   // a result in plain words: "Full time", "Full time, extra time", "Full time, penalties"
@@ -3188,12 +3192,14 @@
     if (m) return "Full time, " + (FULL[m[3].toLowerCase()] || (/^\d+ot$/i.test(m[3]) ? "extra time" : m[3]));
     return d;
   }
-  // what a game's status line says: live and how far in, the result, or when it starts (the TV's time)
-  function gameStatus(g, env) {
+  // when a game starts, as the widget's time zone reads it (the TV's own without one)
+  function kickIn(at, env, zone) { var WW = window.CouchWidgetWeb; return WW ? WW.kickoff(+wallIn(at, zone), +wallIn(now().getTime(), zone), env && env.clock24) : ""; }
+  // what a game's status line says: live and how far in, the result, or when it starts (the TV's time, or
+  // the widget's own time zone)
+  function gameStatus(g, env, zone) {
     if (g.state === "in") return { text: g.detail && !/^(in progress|live)$/i.test(g.detail) ? "Live, " + g.detail : "Live", live: true };
     if (g.state === "post") return { text: resultWords(g.detail) };
-    var WW = window.CouchWidgetWeb;
-    return { text: WW ? WW.kickoff(g.at, now().getTime(), env && env.clock24) : "" };
+    return { text: kickIn(g.at, env, zone) };
   }
   // a cricket score keeps its runs and wickets on a widget ("460/7"); the overs are in the layer
   function shortScore(s) { s = String(s || ""); var i = s.indexOf(" ("); return i > 0 ? s.slice(0, i) : s; }
@@ -3204,8 +3210,8 @@
       fitT(E("span", "", "font-size:" + size + "px;line-height:1.2;margin-left:12px;font-weight:720;flex:none;text-align:right;max-width:45%;" + WRAP + "opacity:" + (dim ? 0.7 : 1), [shortScore(t.score)]))]);
   }
   function statusLine(st, a) { return fitT(E("div", "", WRAP + "font-size:24px;line-height:1.25;margin-top:6px;font-weight:700;text-align:" + a + ";color:" + (st.live ? "#ff453a" : "var(--sub)"), [st.text])); }
-  function gameBlock(g, env, a) {
-    return E("div", "cw-col", "padding:12px 18px;border-radius:22px;min-width:0;flex:none;background:rgba(255,255,255," + (g.mine ? ".16" : ".08") + ")", [teamRow(g.teams[0], g, 29), E("div", "", "height:6px"), teamRow(g.teams[1], g, 29), statusLine(gameStatus(g, env), a)]);
+  function gameBlock(g, env, a, zone) {
+    return E("div", "cw-col", "padding:12px 18px;border-radius:22px;min-width:0;flex:none;background:rgba(255,255,255," + (g.mine ? ".16" : ".08") + ")", [teamRow(g.teams[0], g, 29), E("div", "", "height:6px"), teamRow(g.teams[1], g, 29), statusLine(gameStatus(g, env, zone), a)]);
   }
   R.sports = function (root, o, b, env) {
     var V = scoresOf(root, o, b, env), a = alignOf(o);
@@ -3214,7 +3220,7 @@
     var live = V.games.some(function (g) { return g.state === "in"; }), right = V.stale ? { text: "Not updated lately" } : live ? { text: "Live now", colour: "#ff453a" } : V.off ? { text: V.off } : V.round ? { text: V.round } : null;
     var blocks = V.warn ? [line(V.warn, 24, "color:var(--sub);margin-top:6px", a, 3)] : [];
     for (var r = 0; r * cols < n; r++) {
-      var row = V.games.slice(r * cols, Math.min(n, r * cols + cols)).map(function (g, i) { var el = gameBlock(g, env, a); el.style.width = px(cw); if (i) el.style.marginLeft = "16px"; return el; });
+      var row = V.games.slice(r * cols, Math.min(n, r * cols + cols)).map(function (g, i) { var el = gameBlock(g, env, a, V.zone); el.style.width = px(cw); if (i) el.style.marginLeft = "16px"; return el; });
       blocks.push(dropT(E("div", "cw-row", "align-items:stretch;justify-content:" + jc(a) + ";flex:none;margin-top:" + (r ? 12 : 14) + "px", row), r === 0 ? 1 : 2));
     }
     webBody(root, a, [webHead("tv", V.name, a, right)].concat(blocks));
@@ -3663,7 +3669,7 @@
     if (!V) return;
     var g = V.games[0];
     // a team from another competition: said where the first game's status would be
-    webBody(root, a, [teamRow(g.teams[0], g, 25), E("div", "", "height:4px;flex:none"), teamRow(g.teams[1], g, 25), V.warn ? statusLine({ text: V.warnShort, live: true }, a) : dropT(statusLine(gameStatus(g, env), a), 2)]);
+    webBody(root, a, [teamRow(g.teams[0], g, 25), E("div", "", "height:4px;flex:none"), teamRow(g.teams[1], g, 25), V.warn ? statusLine({ text: V.warnShort, live: true }, a) : dropT(statusLine(gameStatus(g, env, V.zone), a), 2)]);
   };
   CR.stocks = function (root, o, b, env) {
     var V = stocksOf(root, o, b, env), a = alignOf(o), WW = window.CouchWidgetWeb;

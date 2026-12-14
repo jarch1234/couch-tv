@@ -4,17 +4,21 @@ This is a couch-tv layout for one Samsung TV, in the style of the Night and Gold
 
 - the built in photo scenes, with their hills drawn in front of a big glass clock;
 - **Follow the sun** (`home.sun_sync`): Dawn in the morning, Golden hour by day, Night after dark;
-- the people at the top left, the date in a small glass pill over the clock;
-- the **Scores** widget on college football for one team, at the top right. OK opens the games, where each one is on, and the team's conference table;
-- Keep watching as poster cards, hidden when there is nothing to keep watching;
-- the **agenda** widget (Today), at the bottom right. OK opens the day's events beside this month and next;
-- a rounded glass dock: the Apple TV on HDMI 1, then Netflix, YouTube and Disney+. The focused app lifts a little with a soft shadow;
-- **Hide rows when idle** (`home.idle_photo_seconds`): after 10 seconds without a press, the dock, Keep watching and the people fade, leaving the photo, the clock and the cards. Any press brings them back;
+- the date in a small glass pill right above the clock;
+- the **weather** card at the top left (now, high, low and the sky; from 6pm the built in card looks ahead to tomorrow's high and low). OK opens the forecast;
+- the **Scores** widget on college football for one team, at the top right, in New York time. OK opens the team's game, where it is on, and its conference table;
+- a **Smart stack** under the weather, taking turns every 20 seconds: a countdown to Christmas, bins, Now playing, Speakers, On this day, Markets (the S&P 500, the Dow and the Nasdaq), NPR News headlines and the built in Control Centre. Each shows its own clean empty state until it has something to show;
+- the **Today** card (the agenda widget) at the right. OK on it, or on the date, opens the family calendar;
+- Keep watching as poster cards above the dock, hidden when there is nothing to keep watching;
+- a rounded glass dock: Apple TV+, Netflix, YouTube and Disney+, with the TV's own app logos (the catalogue's `tv-home/web/app-icons/` where the TV has none). The focused app lifts a little with a soft shadow;
+- **Hide rows when idle** (`home.idle_photo_seconds`): after 30 seconds without a press, the dock and Keep watching fade. The clock with its date, the weather, Today and the other cards always stay. Any press brings them back;
 - the **Lighter home** (`home.lighter`): no live blur anywhere, so a 2020 Samsung keeps up (see "Glass on this TV" below).
 
-Disney+ and Apple TV+ are on the Apple TV, on HDMI 1 (the Sonos Beam is on HDMI 2, the ARC port). OK on the Apple TV tile in the dock switches the TV to HDMI 1.
+Disney+ and Apple TV+ are on the Apple TV, on HDMI 1 (the Sonos Beam is on HDMI 2, the ARC port). OK on either tile in the dock switches the TV to HDMI 1.
 
-The names and shows in `config.family.example.json` are made up. Clemson is a public team name. Put the household's real names in a file git ignores.
+There is no people row: one person (`Family`) owns Keep watching and the phone remote. Nothing else on this home reads the people (the calendar, Today, Scores, the dock, Home settings and the bridge work the same with one).
+
+The names in `config.family.example.json` are made up. Clemson is a public team name. Put the household's real names in a file git ignores.
 
 ## Use the example
 
@@ -38,23 +42,9 @@ The bridge reads `COUCH_CONFIG` when that variable is set, and `config.json` in 
 
 A config that already has the family home keeps its own data. Copy only the layout and the home settings from the example:
 
-1. Replace `design.background` and `design.objects` with the example's. Leave `design.family` as it is: nothing in this design reads it (the kid rows below are kept for later).
-2. In `home`, copy `look`, `scenes`, `sun_sync`, `sun_rotate_minutes`, `clock`, `lighter` and `idle_photo_seconds`, and set `home.inputs` to the Apple TV on port 1 (with its `image`).
-3. Keep your own `people`, `weather`, `tvs` and `bridge`.
-
-## The people chips
-
-The names on the people chips at the top left come from the top level `people` block of the config:
-
-```json
-"people": [
-  { "id": "parent-a", "name": "Parent A" },
-  { "id": "parent-b", "name": "Parent B" },
-  { "id": "kids", "name": "Kids", "kid": true }
-]
-```
-
-The example's names are placeholders. Set them to the household's real names in the local config only. Never commit them.
+1. Replace `design.background`, `design.objects` and `design.family` with the example's.
+2. In `home`, copy `look`, `scenes`, `sun_sync`, `sun_rotate_minutes`, `clock`, `lighter`, `idle_photo_seconds`, `wx_unit` and `start_focus`, and `inputs` (the Apple TV+ and Disney+ tiles, both HDMI 1).
+3. Set `people` to one person. Keep your own `weather`, `tvs` and `bridge`.
 
 ## The background: Follow the sun
 
@@ -75,9 +65,9 @@ Under the Lighter home a glass card shows the scene's frosted copy (`backgrounds
 
 ## The Scores card
 
-The Scores widget with `"league": "ncaaf"` (College football) and `"team": "Clemson"`. On the home it stays compact: the team's game first, or its last result. OK opens the detail:
+The Scores widget with `"league": "ncaaf"` (College football), `"team": "Clemson"`, `"games": "mine"` and `"zone": "America/New_York"`. The card shows the team's live game, else its next game, else its latest result, with kickoff times in New York time. OK opens the detail:
 
-- the games, the team's first, each with where it is on ("On ESPN"), from ESPN's scoreboard;
+- the team's games, each with where it is on ("On ESPN"), from ESPN's scoreboard;
 - the team's conference table (for Clemson, the ACC), from the same ESPN standings the Your team picker already reads once a week, with the team's row highlighted.
 
 Any team works: change `team`. The table is the one with that team in it.
@@ -86,27 +76,29 @@ Any team works: change `team`. The table is the one with that team in it.
 
 The built in agenda widget. Its calendar link is entered on the TV (OK on the card while it says Press OK to set it up), is kept on the TV only, and the bridge reads the calendar for it (`POST /api/calendar`, docs/CONFIG.md). There is no calendar link in this folder, and none goes in the config. With no calendar yet, the card says Press OK to set it up.
 
-OK opens the day's events beside this month and next (`"wstart": "sun"`: weeks start on Sunday). Back closes it.
+OK on it, or on the date, opens the family calendar (`own/family-calendar.js`, switched on by `design.family.calendar`): today's events on the left, this week on the right. OK swaps the week and the month; the arrows move the picked day (Left and Right a day, Up and Down a week) and show its events. Back closes it. With no calendar yet, OK opens the card's set up page.
 
 ## The dock and the Apple TV
 
-`home.inputs` pins the Apple TV on port 1, with the Apple TV picture (`app-icons/appletv.png`). The dock names it `input:HDMI_1`, the id the home gives HDMI 1 on a Samsung, which lists no inputs of its own. OK on it goes through the home's own input switch (`TV.openInput("HDMI_1")`, `tizen.tvwindow` on the Samsung), not a remote key. A remote's HDMI key is ignored on this TV, and the TV leaves an input whose device is asleep out of its list of connected inputs, so the app asks for the port anyway.
+`home.inputs` pins two tiles on HDMI 1: Apple TV+ (`"port": 1`, the id `HDMI_1`) and Disney+ (`"id": "HDMI_1.disney"`), each with its picture from `app-icons/`. The dock names them `input:HDMI_1` and `input:HDMI_1.disney` (a Samsung lists no inputs of its own, so the ids stay as written). OK on either goes through the home's own input switch (`TV.openInput`, `tizen.tvwindow` on HDMI 1), not a remote key. A remote's HDMI key is ignored on this TV, and the TV leaves an input whose device is asleep out of its list of connected inputs, so the app asks for the port anyway.
 
 The focused app lifts with a soft shadow instead of the white ring (`tv-home/web/own/family.css`).
 
 ## Hide rows when idle
 
-`home.idle_photo_seconds: 10` is the home's own setting (Hide rows when idle in Home settings: 5, 10, 15, 30 or 60 seconds, or 0 for off). After that many seconds without a press, the dock, Keep watching and the people fade. The clock, the date and the cards stay. The next press only brings them back: it does not also move or open anything.
+`home.idle_photo_seconds: 30` is the home's own setting (Hide rows when idle in Home settings: 5, 10, 15, 30 or 60 seconds, or 0 for off). After that many seconds without a press, the dock and Keep watching fade. The clock, the date, the weather, Today and the stack stay. The next press only brings them back: it does not also move or open anything.
 
-## Kid rows (kept, not used)
+## Back, and coming back from an app
 
-`tv-home/web/own/kidrow.js` still draws a child's row (a name and poster cards, or a styled empty row), from `design.family.kids`. The example design does not use it. To bring a row back, add an object `{"type": "widget", "kind": "kidrow", "opts": {"kid": "<id>"}}` with its own place. The design gate drops options it does not know, so the row also reads the same id from the config the page was given.
+Back closes whatever is open (a detail, a menu) and otherwise does nothing on the home. Five quick presses, or Back held for about 5 seconds, still switch the design off to couch-tv's own home: the built in way out of a broken design.
+
+OK on Apple TV+ or Disney+ shows HDMI 1 inside couch-tv, and the Samsung remote's Back closes it to the home. Leaving a Samsung app (Netflix, YouTube and the others) goes to Samsung's home, not to couch-tv: while an app is on screen, Tizen 5.5 pauses couch-tv (a web app cannot run in the background), and when the app closes Samsung shows its own home. Nothing on the TV can bring couch-tv back by itself. The bridge opens couch-tv only when the TV is switched on; watching for apps closing would mean reading every app's state over and over, which made some Samsungs blip their sound (#53). The quickest way back is **Home on the phone remote**, which opens couch-tv; on the TV remote, Home, then couch-tv at the front of Samsung's row.
 
 ## After a change
 
 A change to the layout, the people, the team or the home settings needs a restart of the bridge only. The TV picks the new config up from the bridge.
 
-A change to anything in `tv-home/web/` (the widgets, `own/family.css`) is inside the Samsung app. Rebuild and reinstall:
+A change to anything in `tv-home/web/` (the widgets, `own/`) is inside the Samsung app. Rebuild and reinstall:
 
 ```sh
 .venv/bin/python samsung/build.py --bridge <bridge url>
@@ -116,7 +108,7 @@ Then install the new `build/samsung/CouchTV.wgt` the way the Samsung guide says.
 
 ## Pictures of the home
 
-`tests/family_home_shots.mjs` draws the example on the real TV page in headless Chromium, at 1920x1080, for each state (empty, night, dawn, golden, a focused dock app, idle, the Scores detail, the Today card, the agenda detail). ESPN's answers come from recorded files in `tests/fixtures/widgets-data/`, and the calendar shows the page's demo events:
+`tests/family_home_shots.mjs` draws the example on the real TV page in headless Chromium, at 1920x1080, for each state (empty, night, dawn, golden, a focused dock app, idle, the Scores detail, the Today card, the calendar's week and month, the forecast). ESPN's answers come from recorded files in `tests/fixtures/widgets-data/`, and the calendar shows the page's demo events:
 
 ```sh
 COUCHTV_PLAYWRIGHT=<a folder whose node_modules has playwright> node tests/family_home_shots.mjs build/family-shots

@@ -544,7 +544,7 @@ key is not set.
 ### `GET /api/webdata?src=news&id=abc`
 The relay for the TV home's web widgets (`tv-home/web/widget-web.js`, `bridge/webdata.py`): a news feed
 or a share price sends no CORS header, so the home asks here. `src` is `news` (`id` one of `abc`,
-`abc-justin`, `abc-sport`, `abc-business`, `sbs`, `guardian`, `bbc`, `rnz`) or `stocks` (`id` up to 8
+`abc-justin`, `abc-sport`, `abc-business`, `sbs`, `guardian`, `bbc`, `rnz`, `npr`) or `stocks` (`id` up to 8
 Yahoo symbols joined by commas, like `^AXJO,BHP.AX,AUDUSD=X`). Anything else is 400: it never takes a
 link. The answer is the source's own text (the home reads it); kept 10 minutes for news, 2 for prices;
 502 when the source cannot be read. The launcher (`http://tvos.invalid/webdata`) and the on-TV app

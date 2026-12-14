@@ -27,6 +27,7 @@ FEEDS = {
     "guardian": "https://www.theguardian.com/au/rss",
     "bbc": "https://feeds.bbci.co.uk/news/world/rss.xml",
     "rnz": "https://www.rnz.co.nz/rss/national.xml",
+    "npr": "https://feeds.npr.org/1001/rss.xml",
 }
 # a symbol as Yahoo writes it: BHP.AX, ^AXJO, AUDUSD=X, BTC-AUD (letters, digits, one joiner)
 SYMBOL = re.compile(r"\^?[A-Z0-9]{1,8}([.=-][A-Z0-9]{1,4})?")

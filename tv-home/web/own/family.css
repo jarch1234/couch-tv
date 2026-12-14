@@ -8,3 +8,25 @@ html.cd-wmode .cw[data-kind="dock"] .cw-app.cw-ifocus { outline: none; -webkit-t
 html.cd-wmode .cw[data-kind="dock"], html.cd-wmode .cw[data-kind="dock"] .cw-clipgrow { overflow: visible !important; }
 /* "Keep watching" over the left edge of its cards, not the middle of the box */
 html.cd-wmode .cw[data-kind="keeprow"] .cw-lab { -webkit-align-self: flex-start; align-self: flex-start; text-align: left; }
+/* The family calendar (own/family-calendar.js): the picked day on the left, the week or the month on the right */
+.fcal { -webkit-align-items: flex-start; align-items: flex-start; margin-top: 24px; min-height: 0; }
+.fcal-day { width: 560px; -webkit-flex: none; flex: none; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
+.fcal-evs { margin-top: 28px; }
+.fcal-side { -webkit-flex: 1; flex: 1; min-width: 0; margin-left: 64px; }
+.fcal-side > .cwd-label { margin-top: 0; }
+.fcal-row { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; height: 74px; padding: 0 22px; border-radius: 20px; font-size: 29px; font-weight: 560; min-width: 0; }
+.fcal-row b { width: 130px; -webkit-flex: none; flex: none; font-weight: 720; color: rgba(255, 255, 255, 0.8); }
+.fcal-row span { -webkit-flex: 1; flex: 1; min-width: 0; }
+.fcal-row.today b { color: #ff453a; }
+.fcal-row.sel { background: #fff; color: #111; }
+.fcal-row.sel b { color: #111; }
+.fcal-row.sel.today b { color: #d70015; }
+.fcal-month { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; text-align: center; font-size: 30px; font-weight: 600; }
+.fcal-month > span { width: 14.2857%; height: 76px; line-height: 76px; position: relative; }
+.fcal-month .h { color: rgba(255, 255, 255, 0.5); font-size: 25px; height: 52px; line-height: 52px; }
+.fcal-month b { display: inline-block; min-width: 62px; height: 62px; line-height: 62px; border-radius: 31px; font-weight: 600; }
+.fcal-month .today b { color: #ff453a; font-weight: 800; }
+.fcal-month .sel b { background: #fff; color: #111; }
+.fcal-month .sel.today b { background: #ff453a; color: #fff; }
+.fcal-month .busy:after { content: ""; position: absolute; left: 50%; bottom: 4px; width: 8px; height: 8px; margin-left: -4px; border-radius: 4px; background: #ff9f0a; }
+.fcal-hint { margin-top: auto; padding-top: 12px; -webkit-flex: none; flex: none; }

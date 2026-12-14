@@ -29,7 +29,8 @@
     sbs: { name: "SBS News", url: "https://www.sbs.com.au/news/topic/latest/feed" },
     guardian: { name: "The Guardian Australia", url: "https://www.theguardian.com/au/rss" },
     bbc: { name: "BBC World", url: "https://feeds.bbci.co.uk/news/world/rss.xml" },
-    rnz: { name: "RNZ", url: "https://www.rnz.co.nz/rss/national.xml" }
+    rnz: { name: "RNZ", url: "https://www.rnz.co.nz/rss/national.xml" },
+    npr: { name: "NPR News", url: "https://feeds.npr.org/1001/rss.xml" }
   };
   var FEED_DEFAULT = "abc";
   function feedOf(id) { return FEEDS[id] ? id : FEED_DEFAULT; }
@@ -256,12 +257,12 @@
     if (mode === "live") return g.filter(function (x) { return x.state === "in" || x.mine; });
     return g;
   }
-  // the games in the order a widget shows them: live first, then the household's team, then the
-  // latest results, then what is next
+  // the games in the order a widget shows them: live first, then the household's team (its next game,
+  // else its latest result), then the latest results, then what is next
   function scoreOrder(games, team, now) {
     var exact = !!team && (games || []).some(function (g) { return g.teams.some(function (t) { return isTeam(team, t, true); }); });
     var mine = function (g) { return !!team && g.teams.some(function (t) { return isTeam(team, t, exact); }); };
-    var rank = function (g) { return g.state === "in" ? 0 : mine(g) ? 1 : g.state === "post" ? 2 : 3; };
+    var rank = function (g) { return g.state === "in" ? 0 : mine(g) ? (g.state === "pre" ? 1 : 2) : g.state === "post" ? 3 : 4; };
     return games.slice().sort(function (a, b) {
       var d = rank(a) - rank(b);
       if (d) return d;

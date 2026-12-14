@@ -1,14 +1,18 @@
 // The family home (family/config.family.example.json) on the real TV page, 1920x1080, in headless Chromium:
-//  1. OK on the Apple TV tile in the dock switches to HDMI 1 through the app's own input switch
+//  1. OK on the Apple TV+ tile or the Disney+ tile in the dock switches to HDMI 1 through the app's own input switch
 //     (TVOS.openInput, the path a Samsung takes with tizen.tvwindow), never through a remote key;
 //  2. Follow the sun (home.sun_sync) picks dawn in the morning, golden in the afternoon and night after dark,
 //     and the hills over the clock (#cd-depth), the glass clock's fill and the frosted cards (the scene's
 //     pre-blurred copy under Lighter home, no live blur) all show that scene;
-//  3. Hide rows when idle (home.idle_photo_seconds) fades the dock, Keep watching and the people, and the
-//     next press only brings them back;
-//  4. OK on the Scores card: the household's team first, where each game is on, and its conference table;
-//  5. OK on the Today card: the day's events beside this month and next (the page's demo events);
-//  6. the date is a glass pill, the focused dock app lifts without the ring, an empty Keep watching hides.
+//  3. Hide rows when idle (home.idle_photo_seconds, 30 s) fades the dock and Keep watching; the date with
+//     the clock, the Today card and the weather card stay on screen; the next press only brings them back;
+//  4. the Scores card: the household's team, its kickoff in New York time; OK: its game, where it is on,
+//     and its conference table;
+//  5. OK on the Today card or the date: the family calendar on today (the page's demo events), OK swaps
+//     the week and the month, the arrows move the day, Back closes it and then does nothing at the home;
+//     OK on the weather card: the forecast;
+//  6. the date is a glass pill, the focused dock app lifts without the ring, an empty Keep watching hides;
+//  7. a dock with more apps than fit stays one row: the Apple TV first, "+N", the three-dot button.
 // Needs Playwright. Without it, it says so and passes:
 //   COUCHTV_PLAYWRIGHT=<a folder whose node_modules has playwright> node tests/test_family_home_browser.mjs
 import { createRequire } from "node:module";
@@ -35,12 +39,13 @@ await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const BASE = "http://127.0.0.1:" + server.address().port + "/tv-home/web/index.html";
 const example = JSON.parse(fs.readFileSync(path.join(ROOT, "family", "config.family.example.json"), "utf8"));
 const FIX = path.join(ROOT, "tests", "fixtures", "widgets-data");
-const SCORES = fs.readFileSync(path.join(FIX, "espn-ncaaf.json"), "utf8"), TABLES = fs.readFileSync(path.join(FIX, "espn-ncaaf-standings.json"), "utf8");
+let SCORES = fs.readFileSync(path.join(FIX, "espn-ncaaf.json"), "utf8");
+const TABLES = fs.readFileSync(path.join(FIX, "espn-ncaaf-standings.json"), "utf8");
 let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; };
 const browser = await chromium.launch();
 
-async function open(at, change, extra) {
+async function open(at, change, extra, edits) {
   const cfg = JSON.parse(JSON.stringify(example));
   if (change) change(cfg);
   const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, timezoneId: cfg.weather.timezone });
@@ -67,8 +72,8 @@ async function open(at, change, extra) {
       get() { return held; },
       set(v) { v = v || {}; v.people = c.people; v.weather = c.weather; v.country = c.country; v.home = Object.assign({}, v.home || {}, c.home); v.design = c.design; held = v; }
     });
-    try { localStorage.clear(); localStorage.setItem("couchtv.wtip.used", "1"); } catch (e) {}
-  }, cfg);
+    try { localStorage.clear(); localStorage.setItem("couchtv.wtip.used", "1"); if (c.__edits) localStorage.setItem("couchtv.design.appedits", JSON.stringify({ "dock|dock": c.__edits })); } catch (e) {}
+  }, Object.assign({}, cfg, { __edits: edits || null }));
   await page.route("**/api/key", (route) => { page.evaluate(() => window.__keys.push(1)).catch(() => {}); route.fulfill({ status: 200, body: "{}" }); });
   // ESPN's answers are recorded (tests/fixtures/widgets-data): no live calls
   await page.route(/site\.api\.espn\.com|site\.web\.api\.espn\.com/, (r) => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" },
@@ -91,6 +96,13 @@ const nav = (page, id, i) => page.evaluate(([a, b]) => window.CouchDesign.nav.fo
   const calls = await page.evaluate(() => ({ opened: window.__opened, keys: window.__keys.length }));
   ok(calls.opened.length === 1 && calls.opened[0] === "HDMI_1", "OK switched with TVOS.openInput(\"HDMI_1\"): " + JSON.stringify(calls.opened));
   ok(calls.keys === 0, "no remote key was sent for the input");
+  const disney = await page.evaluate(() => { const t = document.querySelectorAll('.cw-o[data-obj="dock"] .cw-app')[3]; return { arg: t.getAttribute("data-arg"), name: t.getAttribute("data-name"), pic: !!t.querySelector('img[src*="disney"]') }; });
+  ok(disney.arg === "input:HDMI_1.disney" && disney.name === "Disney+" && disney.pic, "the fourth tile is Disney+, an HDMI 1 tile with its picture: " + JSON.stringify(disney));
+  await nav(page, "dock", 3);
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(800);
+  const both = await page.evaluate(() => window.__opened);
+  ok(both[1] === "HDMI_1.disney", "OK on Disney+ goes to HDMI 1 too (the Samsung opens HDMI_1.disney as port 1): " + JSON.stringify(both));
   ok(!errors.length, "no page errors: " + errors.join(" | "));
   await ctx.close();
 }
@@ -133,7 +145,13 @@ for (const [at, want] of [["2026-12-13T07:20:00", "dawn"], ["2026-12-13T15:20:00
   await page.waitForTimeout(example.home.idle_photo_seconds * 1000 + 1500);
   const op = (id) => page.evaluate((i) => +getComputedStyle(document.querySelector('.cw-o[data-obj="' + i + '"] .cw')).opacity, id);
   ok(await page.evaluate(() => document.documentElement.classList.contains("idle-photo")), "no press for " + example.home.idle_photo_seconds + " s: the rows hide");
-  ok(await op("dock") === 0 && await op("keep") === 0 && await op("people") === 0 && await op("clock") === 1 && await op("scores") === 1, "the dock, Keep watching and the people fade; the clock and the cards stay");
+  ok(await op("dock") === 0 && await op("keep") === 0 && await op("clock") === 1 && await op("scores") === 1, "the dock and Keep watching fade; the clock and the cards stay");
+  // always on screen: the date with the clock, Today and the weather, whole and inside the screen
+  const always = await page.evaluate(() => ["date", "today", "weather"].map((id) => {
+    const w = document.querySelector('.cw-o[data-obj="' + id + '"]'), c = w && w.querySelector(".cw"), r = c ? c.getBoundingClientRect() : null;
+    return { id, op: c ? +getComputedStyle(c).opacity : -1, vis: c ? getComputedStyle(c).visibility : "", wrap: w ? getComputedStyle(w).visibility : "", in: !!r && r.left >= 0 && r.top >= 0 && r.right <= 1920 && r.bottom <= 1080 && r.width > 0, words: c ? c.textContent.replace(/\s+/g, " ").trim().slice(0, 40) : "" };
+  }));
+  ok(always.every((a) => a.op === 1 && a.vis === "visible" && a.wrap !== "hidden" && a.in && a.words), "after the idle fade the date, Today and the weather are still on screen: " + JSON.stringify(always));
   const before = await page.evaluate(() => document.querySelector(".cw-ifocus").getAttribute("data-arg"));
   await page.keyboard.press("ArrowRight");
   await page.waitForTimeout(900);
@@ -148,10 +166,15 @@ for (const [at, want] of [["2026-12-13T07:20:00", "dawn"], ["2026-12-13T15:20:00
   await ctx.close();
 }
 
-// 4. OK on the Scores card: the team's game first, where to watch, its conference table
+// 4. the Scores card: the team's next game with its kickoff in New York time (the TV is in Austin), then OK:
+// its game, where it is on, its conference table
 {
+  const real = SCORES;
+  SCORES = SCORES.replace('"date":"2026-12-29T22:30Z"', '"date":"2026-12-15T22:30Z"');
   const { page, ctx, errors } = await open("2026-12-13T19:31:00");
-  ok(/Clemson/.test(await page.evaluate(() => document.querySelector('.cw-o[data-obj="scores"]').textContent)), "the Scores card shows the household's team");
+  SCORES = real;
+  const card = await page.evaluate(() => document.querySelector('.cw-o[data-obj="scores"]').textContent.replace(/\s+/g, " "));
+  ok(/Clemson/.test(card) && /Tue 5:30pm/.test(card) && !/4:30pm/.test(card), "the Scores card shows the team's next game at 5:30pm New York time, not Austin's 4:30pm: " + card);
   await nav(page, "scores");
   await page.keyboard.press("Enter");
   await page.waitForTimeout(1500);
@@ -161,21 +184,82 @@ for (const [at, want] of [["2026-12-13T07:20:00", "dawn"], ["2026-12-13T15:20:00
     return { open: window.CouchDetail.isOpen(), txt, mine: rows.length ? getComputedStyle(rows[0]).fontWeight : "" };
   });
   ok(d.open && /ACC standings/.test(d.txt) && /Miami/.test(d.txt) && /Wake Forest/.test(d.txt), "the detail shows the ACC table");
-  ok(d.txt.indexOf("Clemson") < d.txt.indexOf("Prairie View") && /On ESPN/.test(d.txt) && /On ABC/.test(d.txt), "the team's game first, and where each game is on");
+  ok(/Clemson/.test(d.txt) && /Oklahoma St/.test(d.txt) && /On ESPN/.test(d.txt) && !/Prairie View/.test(d.txt), "only the team's game, and where it is on");
   ok(+d.mine >= 700, "the household's team stands out in the table (" + d.mine + ")");
   await page.keyboard.press("Escape");
   ok(!errors.length, "no page errors: " + errors.join(" | "));
   await ctx.close();
 }
 
-// 5. OK on the Today card: the day's events beside this month and next (demo events, never a calendar link)
+// 5. OK on the Today card or the date: the family calendar (demo events, never a calendar link)
 {
-  const { page, ctx } = await open("2026-12-13T19:31:00", null, "&demo=1");
+  const { page, ctx, errors } = await open("2026-12-13T19:31:00", null, "&demo=1");
+  const DAY0 = await page.evaluate(() => new Date(2026, 11, 13).getTime());
+  const state = () => page.evaluate(() => {
+    const b = document.querySelector(".cwd-in");
+    return { open: window.CouchDetail.isOpen(), view: b && b.getAttribute("data-view"), sel: b ? +b.getAttribute("data-sel") : 0, big: b && b.querySelector(".fcal-day .cwd-huge") ? b.querySelector(".fcal-day .cwd-huge").textContent : "",
+      events: b ? b.querySelectorAll(".fcal-day .cwd-ev").length : 0, rows: b ? b.querySelectorAll(".fcal-row").length : 0, selToday: !!(b && b.querySelector(".fcal-row.sel.today, .fcal-month .sel.today")),
+      cell: b && b.querySelector(".fcal-month .sel") ? +b.querySelector(".fcal-month .sel").getAttribute("data-day") : 0, wmode: document.documentElement.classList.contains("cd-wmode") };
+  });
+  for (const id of ["today", "date"]) {
+    await nav(page, id);
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(1200);
+    const s = await state();
+    ok(s.open && s.view === "week" && s.sel === DAY0 && s.big === "13" && s.events >= 1 && s.rows === 7 && s.selToday, "OK on " + id + ": the calendar on today's events, this week beside them: " + JSON.stringify(s));
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(700);
+    ok(!(await state()).open, "Back closes it");
+  }
   await nav(page, "today");
   await page.keyboard.press("Enter");
-  await page.waitForTimeout(1500);
-  const cal = await page.evaluate(() => ({ events: document.querySelectorAll(".cwd-ev").length, months: Array.prototype.map.call(document.querySelectorAll(".cwd-mgrid"), (g) => g.textContent.slice(0, 40)), today: !!document.querySelector(".cwd-mgrid .today") }));
-  ok(cal.events >= 1 && cal.months.length === 2 && cal.today, "the day's events, this month (today marked) and next: " + JSON.stringify(cal));
+  await page.waitForTimeout(1200);
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(300);
+  let s = await state();
+  ok(s.view === "month" && s.selToday && s.cell === DAY0, "OK: the month, today picked: " + JSON.stringify(s));
+  const day = (d) => page.evaluate((k) => new Date(2026, 11, k).getTime(), d);
+  for (const [key, want] of [["ArrowRight", 14], ["ArrowDown", 21], ["ArrowLeft", 20], ["ArrowUp", 13], ["ArrowUp", 6]]) {
+    await page.keyboard.press(key);
+    await page.waitForTimeout(250);
+    s = await state();
+    ok(s.view === "month" && s.sel === await day(want) && s.cell === s.sel && s.big === String(want), key + " moves the picked day to the " + want + "th, its events beside the month: " + JSON.stringify(s));
+  }
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(300);
+  s = await state();
+  ok(s.view === "week" && s.sel === await day(6) && s.rows === 7, "OK again: that day's week");
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(700);
+  // Back at the home: nothing happens, couch-tv stays as it is
+  for (let i = 0; i < 2; i++) { await page.keyboard.press("Escape"); await page.waitForTimeout(250); }
+  s = await state();
+  ok(!s.open && s.wmode, "Back with nothing open does nothing: the home stays: " + JSON.stringify(s));
+  // the weather card: OK opens the forecast, Back closes it
+  await nav(page, "weather");
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(1200);
+  const wx = await page.evaluate(() => ({ open: window.CouchDetail.isOpen(), txt: (document.querySelector(".cwd-panel") || {}).textContent || "" }));
+  ok(wx.open && /High -?\d+°, low -?\d+°/.test(wx.txt) && /Next 24 hours/.test(wx.txt), "OK on the weather card: the forecast: " + wx.txt.slice(0, 80));
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(700);
+  ok(!(await state()).open, "Back closes the forecast");
+  ok(!errors.length, "no page errors: " + errors.join(" | "));
+  await ctx.close();
+}
+
+// 7. a dock with more apps than fit (apps added on the TV): one row, the Apple TV first, "+N", then the
+// three-dot button, reached by Right; Up from it goes up the screen (tests/test_family_dock_nav.js has the
+// dock that wrapped)
+{
+  const { page, ctx, errors } = await open("2026-12-13T19:31:00", null, undefined, ["input:HDMI_1", "netflix", "youtube", "disney", "hulu", "max", "prime"]);
+  const dock = await page.evaluate(() => Array.prototype.map.call(document.querySelectorAll('.cw-o[data-obj="dock"] [data-act]'), (n) => ({ act: n.getAttribute("data-act"), arg: n.getAttribute("data-arg"), top: Math.round(n.getBoundingClientRect().top) })));
+  ok(dock.length === 6 && dock[0].arg === "input:HDMI_1" && dock[4].act === "detail" && dock[5].act === "more" && dock.every((x) => x.top === dock[0].top), "one row: the Apple TV first, +N, the three-dot button: " + JSON.stringify(dock));
+  await nav(page, "dock", 0);
+  for (let i = 0; i < 5; i++) { await page.keyboard.press("ArrowRight"); await page.waitForTimeout(150); }
+  const at = await page.evaluate(() => document.querySelector(".cw-ifocus").getAttribute("data-act"));
+  ok(at === "more", "Right along the dock reaches the three-dot button: " + at);
+  ok(!errors.length, "no page errors: " + errors.join(" | "));
   await ctx.close();
 }
 

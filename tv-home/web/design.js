@@ -364,7 +364,7 @@
     "aircon", "scenes", "controls", "camera", "doorbell", "energy", "sensor", "battery", "pool",
     "bins", "people", "agenda", "note", "list",
     "card", "quote", "word", "news", "sports", "stocks", "commute",
-    "welcome", "quick", "wifi", "guide", "screentime", "ask", "agent", "stack", "tvsettings", "kidrow"];
+    "welcome", "quick", "wifi", "guide", "screentime", "ask", "agent", "stack", "tvsettings"];
   // which panel each kind has when its style does not say (glass, solid, colour, paper, none)
   var WPANEL = { clock: "none", tallclock: "none", glassclock: "none", flipclock: "none", date: "none", welcome: "none", quote: "none", quick: "none",
     photo: "none", slideshow: "none", mosaic: "none", artframe: "none", memory: "none", keep: "none", keeprow: "none", upnext: "none", picks: "none",
@@ -458,7 +458,7 @@
     buffer: function (v) { return SAN.n(v, 0, 60, true); }, weekdays: SAN.b
   };
   var WEB_LEAGUES = ["afl", "nrl", "aleague", "epl", "nba", "bbl", "cricket", "ncaaf"];
-  var WEB_FEEDS = ["abc", "abc-justin", "abc-sport", "abc-business", "sbs", "guardian", "bbc", "rnz"];
+  var WEB_FEEDS = ["abc", "abc-justin", "abc-sport", "abc-business", "sbs", "guardian", "bbc", "rnz", "npr"];
   var WOPT = {
     clock: "format ampm seconds date align zone look scene", tallclock: "format align zone", glassclock: "format scene zone", analog: "seconds numbers zone", flipclock: "format zone",
     wordclock: "precise dayline zone", solar: "", worldclock: "label cities format", countdown: "label month day year unit icon rule", date: "show dfmt align place", month: "wstart", timer: "label minutes",
@@ -469,7 +469,7 @@
     nowplaying: "", soundscape: "sound volume", speakers: "",
     aircon: "entity others tint", scenes: "label", controls: "label controls cols", camera: "label", doorbell: "", energy: "", sensor: "label", battery: "low",
     bins: "label weekday alt anchor lid_a lid_b bin_a bin_b", people: "names", agenda: "label align days wstart", note: "align byline", list: "label icon align done",
-    card: "label text icon", quote: "text sub mood", word: "lang meaning", news: "feed label align count", sports: "label league team align games", stocks: "label tickers align price", commute: "label arrive_h arrive_m buffer weekdays align",
+    card: "label text icon", quote: "text sub mood", word: "lang meaning", news: "feed label align count", sports: "label league team align games zone", stocks: "label tickers align price", commute: "label arrive_h arrive_m buffer weekdays align",
     welcome: "kicker text sub align source times", quick: "quick align", wifi: "align hidepass", guide: "align", screentime: "align appcount", ask: "label align keep", agent: "label align keep who", stack: "",
     tvsettings: "words"
   };
@@ -2302,7 +2302,10 @@
   function escapeKeys() {
     var BACK = ["Escape", "Esc", "Backspace", "GoBack", "BrowserBack"];
     var isBack = function (e) { return BACK.indexOf(e.key) >= 0 || e.keyCode === 27 || e.keyCode === 8 || e.keyCode === 10009 || e.keyCode === 461; };
-    document.addEventListener("keydown", function (e) { if (isBack(e)) backPress(!!e.repeat); }, true);
+    // a Back that closes something (a detail layer, a menu, Home settings, a move) is not a press towards switching off,
+    // the same as the Android apps' Back (CouchDesign.back below)
+    var closing = function () { return !!ASK || (hooks.free && !hooks.free()) || document.documentElement.classList.contains("idle-photo") || !!(window.CouchDetail && window.CouchDetail.isOpen()) || (typeof NAV !== "undefined" && NAV && (NAV.sheetOpen() || NAV.moving())); };
+    document.addEventListener("keydown", function (e) { if (isBack(e) && !closing()) backPress(!!e.repeat); }, true);
     document.addEventListener("keyup", function (e) { if (isBack(e)) held = 0; }, true);
   }
   function escapeDesign() {
@@ -2791,8 +2794,12 @@
       var s = cur && find(S, cur.id);
       if (!s) return { cur: startStop(S), last: null, moved: true };
       var dir = dx + "," + dy, from = { id: cur.id, i: cur.i };
-      // back the way you came: to where you were
-      if (last && last.dir === (-dx) + "," + (-dy) && last.to.id === cur.id && last.to.i === cur.i && find(S, last.from.id)) return { cur: { id: last.from.id, i: last.from.i }, last: null, moved: true };
+      // back the way you came: to where you were. Not Up or Down out of a widget that still has an item
+      // that way: a dock's apps in a row over its last one (Down from Keep watching onto the three-dot
+      // button, then Up went back to Keep watching, never to the apps right above it)
+      var rowAbove = dy && last && last.from.id !== cur.id && s.inner.length && cur.i >= 0 && s.inner[cur.i] &&
+        s.inner.some(function (bx, k) { return k !== cur.i && beyond(s.inner[cur.i], bx, 0, dy) && overlap(s.inner[cur.i], bx, 0) > 1; });
+      if (!rowAbove && last && last.dir === (-dx) + "," + (-dy) && last.to.id === cur.id && last.to.i === cur.i && find(S, last.from.id)) return { cur: { id: last.from.id, i: last.from.i }, last: null, moved: true };
       // inside the widget first
       if (s.inner.length && cur.i >= 0 && s.inner[cur.i]) {
         var ib = s.inner[cur.i];
@@ -3311,6 +3318,8 @@
         return;
       }
       if (!ours()) return;
+      // Back at the widget home with nothing open: it stays here, never out to the TV's own home
+      if (backKey(e) && !MOVING && !DESIGNER) { e.preventDefault(); e.stopPropagation(); return; }
       if (MOVING) {
         // moving an app: Left and Right (Up and Down too) carry it along; OK or Back puts it down
         e.preventDefault(); e.stopPropagation();

@@ -45,6 +45,13 @@
   LAYER.pool = "pool"; TITLE.pool = "Pool";
 
   var K = null, S = null;   // the widgets.js kit; the open layer
+  // layers drawn by their own file (CouchDetail.define): which widget kinds open each instead of their own,
+  // asked each time, so the file can follow the config the page loaded
+  var OWN = [];
+  function layerOf(kind) {
+    for (var i = 0; i < OWN.length; i++) { try { if (OWN[i].route(kind)) return OWN[i].name; } catch (e) {} }
+    return LAYER[kind] || null;
+  }
   var STAGE = { w: 1920, h: 1080 }, PANEL = { left: 80, top: 60, width: 1760, height: 960 };
   function kit() { return K || (K = window.CouchWidgets && window.CouchWidgets.kit); }
   function E() { return kit().E.apply(null, arguments); }
@@ -1013,7 +1020,7 @@
     if (env.demo) v = wk().demoScores ? wk().demoScores() : { games: [] };
     else { rec = webRec(env, "sports", id); if (!rec || !rec.ok || !rec.v || !rec.v.games || !rec.v.games.length) return B.setup(o, env); v = rec.v; }
     // Which games: only my team, or live games and my team, as the widget shows them (else the whole round)
-    var mode = kit().setting(o, env, "games"), team = kit().setting(o, env, "team");
+    var mode = kit().setting(o, env, "games"), team = kit().setting(o, env, "team"), zone = window.CouchWidgets.zoneOk(kit().setting(o, env, "zone"));
     var games = (WW && mode && mode !== "all" && team ? WW.scoreFilter(v.games, team, mode, Date.now()) : v.games).slice().sort(function (a, b) { return a.at - b.at; });
     if (!games.length) games = v.games.slice().sort(function (a, b) { return a.at - b.at; });
     // the household's team: its games first (a big round, like college football's, has more than fit), and its
@@ -1031,7 +1038,7 @@
         E("span", "cwd-big", "font-size:" + (String(t.score).length > 5 ? Math.round(big * 0.6) : big) + "px;white-space:nowrap;margin-left:14px;opacity:" + (dim ? 0.7 : 1), [String(t.score || "")])]);
     };
     var grid = E("div", "cwd-grid cwd-grow", "align-content:flex-start;margin-top:26px" + (table ? ";width:" + room + "px;flex:none" : ""), shown.map(function (g) {
-      var st = wk().gameStatus ? wk().gameStatus(g, env) : { text: "" };
+      var st = wk().gameStatus ? wk().gameStatus(g, env, zone) : { text: "" };
       return F(E("div", "cwd-game", "width:" + w + "px;padding:" + (cols <= 2 ? "24px 32px" : "18px 24px"), [team(g.teams[0], g), team(g.teams[1], g), E("div", "cwd-small cwd-ell", "margin-top:8px;color:" + (st.live ? "#ff453a" : "rgba(255,255,255,.7)"), [[g.title, st.text, g.tv ? tl("On {tv}", { tv: g.tv }) : ""].filter(Boolean).join(". ")])]),
         null, (g.teams[0].name || "") + " v " + (g.teams[1].name || ""));
     }));
@@ -1155,7 +1162,7 @@
   function open(from, env, api) {
     if (!kit() || !from) return false;
     if (S) close(true);
-    var o = from.__o || { kind: from.getAttribute("data-kind") || "" }, name = from.getAttribute("data-arg") || LAYER[o.kind] || "setup";
+    var o = from.__o || { kind: from.getAttribute("data-kind") || "" }, name = from.getAttribute("data-arg") || layerOf(o.kind) || "setup";
     if (!B[name]) name = "setup";
     var wrap = from; while (wrap && !(wrap.classList && wrap.classList.contains("cw-o"))) wrap = wrap.parentNode;
     S = { name: name, o: o, env: env || {}, api: api || {}, from: from, id: wrap ? wrap.getAttribute("data-obj") : "", stops: [], cur: 0, start: 0, said: false };
@@ -1281,9 +1288,28 @@
   function hookTimer() { if (!kit()) { if (++tries < 20) setTimeout(hookTimer, 500); return; } kit().Timer.on(function (t) { if (t) watchTimer(); }); if (kit().Timer.live()) watchTimer(); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", hookTimer); else hookTimer();
 
+  // what a layer from its own file may use: the open layer's body, its parts, and its arrows and OK
+  var OWN_KIT = {
+    E: E, head: head, label: label, kit: kit, body: function () { return S ? S.body : null; },
+    // arrows and OK go to fn(dir, ok) first; true keeps them there
+    key: function (fn) { if (S) S.key = fn; },
+    clear: function () { if (!S) return; while (S.body.firstChild) S.body.removeChild(S.body.firstChild); S.stops = []; S.cur = 0; },
+    // the built-in set up page for a widget (its calendar not added yet, say)
+    setup: function (o, env) { B.setup(o, env || {}); }
+  };
+
   window.CouchDetail = {
     layers: function () { return Object.keys(B); },
-    layerOf: function (kind) { return LAYER[kind] || null; },
+    layerOf: layerOf,
+    // a layer from its own file: draw(o, env, D) fills D.body(); route(kind) true opens it for that kind.
+    // Never over a built-in layer.
+    define: function (name, title, draw, route) {
+      if (!/^[a-z]{2,16}$/.test(String(name)) || B[name] || typeof draw !== "function") return false;
+      B[name] = function (o, env) { draw(o, env || {}, OWN_KIT); };
+      TITLE[name] = String(title || "");
+      if (typeof route === "function") OWN.push({ name: name, route: route });
+      return true;
+    },
     map: function () { return JSON.parse(JSON.stringify(LAYER)); },
     title: function (name) { return TITLE[name] || ""; },
     open: open, close: function (now) { return close(now); }, isOpen: function () { return !!S; },
