@@ -522,14 +522,6 @@
       platforms: plat("setup", "computer", "computer", { android: "Through the Couch TV app on this TV (no computer at home needed) or a home computer.", web: "Works while the home computer is on.", vidaa: "Needs a home computer running Couch TV: the website home has nothing an agent can reach." }),
       sizes: sz(["wtile", "small", "medium", "wide"], [4, 2]) },
 
-    // Family home (this fork): a child's show row. The lists live in design.family.
-    kidrow: { name: "Kid's shows", status: "works", what: "One child's shows, as titles on a row",
-      needs: ["That child's shows, written in this TV's config"],
-      setup: setup("computer", ["Write the child's shows in this TV's config, under the family block.", "Restart Couch TV on the home computer."]),
-      until: "The row says there is nothing to watch yet", build: "",
-      ok: "Nothing yet: OK only shows where the remote is",
-      platforms: EVERY(), sizes: sz(["wline", "wide"], [4, 1]) },
-
     // ---------- a smart stack (not a widget of its own: up to 10 widgets taking turns) ----------
     stack: { name: "Smart stack", status: "works", what: "Up to 10 widgets of one size taking turns in one place", needs: ["Whatever the widgets in it need"],
       setup: setup("designer", inStudio("drop widgets of the same size on top of each other")), until: "Each widget in it says what it needs", build: "",
