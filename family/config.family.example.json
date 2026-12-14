@@ -18,17 +18,8 @@
   ],
   "people": [
     {
-      "id": "parent-a",
-      "name": "Parent A"
-    },
-    {
-      "id": "parent-b",
-      "name": "Parent B"
-    },
-    {
-      "id": "kids",
-      "name": "Kids",
-      "kid": true
+      "id": "family",
+      "name": "Family"
     }
   ],
   "ask": {
@@ -54,7 +45,7 @@
     "dock_size": 10,
     "clock": "12h",
     "lighter": true,
-    "idle_photo_seconds": 10,
+    "idle_photo_seconds": 30,
     "inputs": [
       {
         "port": 1,
@@ -62,7 +53,9 @@
         "icon": "hdmi",
         "image": "app-icons/appletv.png"
       }
-    ]
+    ],
+    "start_focus": "apps",
+    "wx_unit": "f"
   },
   "design": {
     "v": 1,
@@ -102,20 +95,6 @@
         }
       },
       {
-        "id": "people",
-        "type": "widget",
-        "kind": "people",
-        "x": 80,
-        "y": 60,
-        "w": 580,
-        "h": 60,
-        "style": {
-          "panel": "glass",
-          "shadow": "none",
-          "ink": "white"
-        }
-      },
-      {
         "id": "date",
         "type": "widget",
         "kind": "date",
@@ -135,16 +114,32 @@
         }
       },
       {
+        "id": "weather",
+        "type": "widget",
+        "kind": "weather",
+        "x": 96,
+        "y": 60,
+        "w": 420,
+        "h": 220,
+        "style": {
+          "panel": "glass",
+          "shadow": "none",
+          "ink": "white"
+        }
+      },
+      {
         "id": "scores",
         "type": "widget",
         "kind": "sports",
-        "x": 1400,
+        "x": 1404,
         "y": 60,
-        "w": 440,
+        "w": 420,
         "h": 220,
         "opts": {
           "league": "ncaaf",
-          "team": "Clemson"
+          "team": "Clemson",
+          "games": "mine",
+          "zone": "America/New_York"
         },
         "style": {
           "panel": "glass",
@@ -153,12 +148,69 @@
         }
       },
       {
+        "id": "extras",
+        "type": "widget",
+        "kind": "stack",
+        "x": 96,
+        "y": 300,
+        "w": 420,
+        "h": 460,
+        "turn": 20,
+        "style": {
+          "panel": "glass",
+          "shadow": "none",
+          "ink": "white"
+        },
+        "items": [
+          {
+            "kind": "countdown",
+            "opts": {
+              "label": "Christmas",
+              "month": 12,
+              "day": 25
+            }
+          },
+          {
+            "kind": "bins"
+          },
+          {
+            "kind": "nowplaying"
+          },
+          {
+            "kind": "speakers"
+          },
+          {
+            "kind": "memory"
+          },
+          {
+            "kind": "stocks",
+            "opts": {
+              "label": "Markets",
+              "tickers": [
+                "^GSPC",
+                "^DJI",
+                "^IXIC"
+              ]
+            }
+          },
+          {
+            "kind": "news",
+            "opts": {
+              "feed": "npr"
+            }
+          },
+          {
+            "kind": "controls"
+          }
+        ]
+      },
+      {
         "id": "keep",
         "type": "widget",
         "kind": "keeprow",
-        "x": 80,
+        "x": 560,
         "y": 640,
-        "w": 1100,
+        "w": 800,
         "h": 220,
         "opts": {
           "label": "Keep watching"
@@ -174,17 +226,18 @@
         "id": "today",
         "type": "widget",
         "kind": "agenda",
-        "x": 1360,
-        "y": 626,
-        "w": 480,
-        "h": 244,
+        "x": 1404,
+        "y": 300,
+        "w": 420,
+        "h": 520,
         "style": {
           "panel": "glass",
           "shadow": "none",
           "ink": "white"
         },
         "opts": {
-          "wstart": "sun"
+          "wstart": "sun",
+          "align": "left"
         }
       },
       {
@@ -209,64 +262,6 @@
           ]
         }
       }
-    ],
-    "family": {
-      "kids": [
-        {
-          "id": "kid-a",
-          "name": "Kid A",
-          "shows": [
-            {
-              "title": "Space Picnic",
-              "app": "Netflix"
-            },
-            {
-              "title": "Moon Market",
-              "app": "YouTube"
-            },
-            {
-              "title": "Puddle Patrol",
-              "app": "Disney+"
-            }
-          ]
-        },
-        {
-          "id": "kid-b",
-          "name": "Kid B",
-          "shows": [
-            {
-              "title": "River Band",
-              "app": "Hulu"
-            },
-            {
-              "title": "Paper Planets",
-              "app": "Netflix"
-            },
-            {
-              "title": "Garden Giants",
-              "app": "YouTube"
-            }
-          ]
-        },
-        {
-          "id": "kid-c",
-          "name": "Kid C",
-          "shows": [
-            {
-              "title": "Cloud Bakery",
-              "app": "YouTube"
-            },
-            {
-              "title": "Quiet Comets",
-              "app": "Hulu"
-            },
-            {
-              "title": "Lantern Lane",
-              "app": "Apple TV+"
-            }
-          ]
-        }
-      ]
-    }
+    ]
   }
 }

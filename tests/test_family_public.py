@@ -1,7 +1,5 @@
-"""design.family is part of the config the TV is allowed to see (bridge/config.py public()).
-
-The kid row (kept, not in the example) reads the kids from that block. The bridge's design cleaner
-drops links and markup, and keeps the rest: the example's widgets reach the TV as written.
+"""The family example config (family/config.family.example.json) as the bridge hands it to the TV
+(bridge/config.py public()): its design reaches the TV as written, inside the safe area, nothing overlapping.
 """
 import json
 import os
@@ -13,13 +11,6 @@ import importlib
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "bridge"))
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
-TVS = [{"id": "lr", "name": "Living room", "address": "192.0.2.2"}]
-FAMILY = {
-    "kids": [
-        {"id": "kid-a", "name": "Kid A", "shows": [{"title": "Space Picnic", "app": "Netflix"}]},
-        {"id": "kid-b", "name": "Kid B", "shows": [{"title": "River Band", "app": "Hulu"}]},
-    ],
-}
 
 
 def public_for(cfg):
@@ -39,29 +30,6 @@ class FamilyPublic(unittest.TestCase):
     def tearDown(self):
         os.environ.pop("COUCH_CONFIG", None)
 
-    def test_public_keeps_design_family(self):
-        pub = public_for({"tvs": TVS, "people": [{"id": "alex", "name": "Alex"}], "design": {"v": 1, "family": FAMILY}})
-        self.assertEqual(pub["design"]["family"], FAMILY)
-        self.assertNotIn("kids_mode", pub["people"][0])
-
-    def test_a_link_inside_family_is_left_out_and_the_rest_stays(self):
-        fam = {"kids": [{"id": "kid-a", "name": "Kid A", "shows": [{"title": "javascript:alert(1)", "app": "Netflix"}]},
-                        FAMILY["kids"][1]]}
-        out = public_for({"tvs": TVS, "design": {"family": fam}})["design"]["family"]
-        self.assertNotIn("title", out["kids"][0]["shows"][0])
-        self.assertEqual(out["kids"][0]["shows"][0]["app"], "Netflix")
-        self.assertEqual(out["kids"][0]["name"], "Kid A")
-        self.assertEqual(out["kids"][1], FAMILY["kids"][1])
-
-    def test_a_show_image_path_stays_and_a_web_link_is_left_out(self):
-        fam = {"kids": [{"id": "kid-a", "name": "Kid A", "shows": [
-            {"title": "Space Picnic", "app": "Netflix", "image": "backgrounds/mine/space-picnic.jpg"},
-            {"title": "Moon Market", "app": "YouTube", "image": "https://example.invalid/moon.jpg"}]}]}
-        shows = public_for({"tvs": TVS, "design": {"family": fam}})["design"]["family"]["kids"][0]["shows"]
-        self.assertEqual(shows[0]["image"], "backgrounds/mine/space-picnic.jpg")
-        self.assertNotIn("image", shows[1])
-        self.assertEqual(shows[1]["title"], "Moon Market")
-
     def test_example_is_a_samsung_family_home(self):
         with open(os.path.join(ROOT, "family", "config.family.example.json")) as f:
             raw = json.load(f)
@@ -76,7 +44,8 @@ class FamilyPublic(unittest.TestCase):
         # the design reaches the TV as written: nothing in it looks like a link or markup
         self.assertEqual(pub["design"], raw["design"])
         kinds = [o["kind"] for o in pub["design"]["objects"]]
-        self.assertEqual(kinds, ["clock", "people", "date", "sports", "keeprow", "agenda", "dock"])
+        self.assertEqual(kinds, ["clock", "date", "weather", "sports", "stack", "keeprow", "agenda", "dock"])
+        self.assertNotIn("people", kinds)
         self.assertNotIn("kidrow", kinds)
         by_id = {o["id"]: o for o in pub["design"]["objects"]}
         # the Apple TV on HDMI 1 first in the dock (the home's input tile, TV.openInput), then the apps
@@ -89,22 +58,23 @@ class FamilyPublic(unittest.TestCase):
         home = pub["home"]
         self.assertIs(home["sun_sync"], True)
         self.assertEqual(home["scenes"], ["dawn", "golden", "night"])
-        self.assertEqual(home["idle_photo_seconds"], 10)
+        self.assertEqual(home["idle_photo_seconds"], 30)
         self.assertIs(home["lighter"], True)
         self.assertEqual(pub["design"]["background"], {"depth": True})
         self.assertEqual(by_id["clock"]["layer"], "back")
         self.assertEqual(by_id["keep"]["style"]["show"], "live")
-        self.assertEqual(by_id["scores"]["opts"], {"league": "ncaaf", "team": "Clemson"})
+        self.assertEqual(by_id["scores"]["opts"], {"league": "ncaaf", "team": "Clemson", "games": "mine", "zone": "America/New_York"})
         self.assertEqual(by_id["date"]["style"]["corners"], "pill")
-        self.assertNotIn("gameday", pub["design"].get("family", {}))
-        self.assertEqual(pub["design"]["family"]["kids"][0]["name"], "Kid A")
-        # the safe area (60 to 1020 high, 80 to 1840 wide) and nothing in front overlapping
+        self.assertNotIn("family", pub["design"])
+        stocks = [i for i in by_id["extras"]["items"] if i["kind"] == "stocks"][0]
+        self.assertEqual(stocks["opts"]["tickers"], ["^GSPC", "^DJI", "^IXIC"])
+        # the safe area (about 5%: 54 to 1026 high, 96 to 1824 wide) and nothing in front overlapping
         front = [o for o in pub["design"]["objects"] if o.get("layer") != "back"]
         for o in pub["design"]["objects"]:
-            self.assertGreaterEqual(o["y"], 60, o["id"])
-            self.assertLessEqual(o["y"] + o["h"], 1020, o["id"])
-            self.assertGreaterEqual(o["x"], 80, o["id"])
-            self.assertLessEqual(o["x"] + o["w"], 1840, o["id"])
+            self.assertGreaterEqual(o["y"], 54, o["id"])
+            self.assertLessEqual(o["y"] + o["h"], 1026, o["id"])
+            self.assertGreaterEqual(o["x"], 96, o["id"])
+            self.assertLessEqual(o["x"] + o["w"], 1824, o["id"])
         for a in front:
             for b in front:
                 if a is b:
@@ -116,8 +86,8 @@ class FamilyPublic(unittest.TestCase):
         self.assertLessEqual(by_id["scores"]["w"], 480)
         self.assertLessEqual(by_id["today"]["w"], 480)
         self.assertLessEqual(by_id["keep"]["y"] + by_id["keep"]["h"], by_id["dock"]["y"])
-        # people chips: invented placeholders only
-        self.assertEqual([p["name"] for p in raw["people"]], ["Parent A", "Parent B", "Kids"])
+        # no people row: one invented default person
+        self.assertEqual([p["name"] for p in raw["people"]], ["Family"])
         self.assertTrue(pub["design"]["owner_config"])
 
 

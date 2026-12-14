@@ -1,92 +1,20 @@
 // The family home (family/README.md): the example design is built from couch-tv's own widgets and settings
-// (Follow the sun, the Scores widget on college football, the agenda, Hide rows when idle, Lighter home),
-// the design gate keeps what it asks for, the household's own CSS stays on a 2020 Samsung's engine, and a
-// kid row (kept, not in the example design) draws that child's shows. Run: node tests/test_family_widgets.js
+// (Follow the sun, Scores, the weather, the agenda, a Smart stack, Hide rows when idle, Lighter home), the
+// design gate keeps what it asks for, and the household's own files stay on a 2020 Samsung's engine.
+// Run: node tests/test_family_widgets.js
 const assert = require("assert");
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
 
 const own = path.join(__dirname, "../tv-home/web/own");
-const FILES = ["family-data.js", "kidrow.js"];
-
-function element(tag) {
-  return {
-    tagName: tag,
-    className: "",
-    style: {},
-    attrs: {},
-    children: [],
-    _text: "",
-    set textContent(v) { this._text = String(v); },
-    get textContent() { return this._text; },
-    setAttribute(k, v) { this.attrs[k] = String(v); },
-    getAttribute(k) { return Object.prototype.hasOwnProperty.call(this.attrs, k) ? this.attrs[k] : null; },
-    hasAttribute(k) { return Object.prototype.hasOwnProperty.call(this.attrs, k); },
-    appendChild(c) { this.children.push(c); return c; }
-  };
-}
-function textNode(t) { return { _text: String(t), children: [], style: {} }; }
-
-function texts(node) {
-  const out = [];
-  if (node._text) out.push(node._text);
-  (node.children || []).forEach((c) => { texts(c).forEach((t) => out.push(t)); });
-  return out;
-}
-function all(node, out) {
-  out = out || [];
-  out.push(node);
-  (node.children || []).forEach((c) => all(c, out));
-  return out;
-}
-function find(node, attr) { return all(node).filter((x) => x.attrs && Object.prototype.hasOwnProperty.call(x.attrs, attr)); }
-function sizes(node) {
-  return all(node).map((x) => /font-size:([0-9.]+)px/.exec((x.style && x.style.cssText) || "")).filter(Boolean).map((m) => +m[1]);
-}
-function acts(node) { return all(node).filter((x) => x.attrs && x.attrs["data-act"]); }
-
-function load(config) {
-  const sandbox = { document: { createElement: element, createTextNode: textNode }, COUCH_CONFIG: config || {} };
-  sandbox.window = sandbox;
-  vm.createContext(sandbox);
-  for (const f of FILES) {
-    vm.runInContext(fs.readFileSync(path.join(own, f), "utf8"), sandbox, { filename: f });
-  }
-  return sandbox;
-}
-function widgets(sb) {
-  const defined = {};
-  sb.CouchWidgets = { define: function (kind, draw) { defined[kind] = draw; } };
-  vm.runInContext(fs.readFileSync(path.join(own, "kidrow.js"), "utf8"), sb);
-  return defined;
-}
-
-const family = {
-  kids: [
-    { id: "kid-a", name: "Kid A", shows: [{ title: "Space Picnic", app: "Netflix" }, { title: "Moon Market", app: "YouTube" }] },
-    { id: "kid-b", name: "Kid B", shows: [{ title: "River Band", app: "Hulu" }] },
-    { id: "kid-c", name: "Kid C", shows: [{ title: "Cloud Bakery", app: "YouTube" }] }
-  ]
-};
-
-const config = {
-  home: { inputs: [{ port: 1, label: "Apple TV (Disney+, Apple TV+)", icon: "hdmi" }] },
-  design: {
-    family: family,
-    objects: [
-      { id: "row-a", type: "widget", kind: "kidrow", opts: { kid: "kid-a" } },
-      { id: "row-b", type: "widget", kind: "kidrow", opts: { kid: "kid-b" } }
-    ]
-  }
-};
 
 let n = 0;
 function ok(c, m) { assert.ok(c, m); n++; }
 
 // the files stay on a 2020 Samsung's JavaScript and CSS (Tizen 5.5, Chromium 69)
-for (const f of FILES) {
-  const src = fs.readFileSync(path.join(own, f), "utf8").replace(/^\s*\/\/.*$/gm, "");
+{
+  const f = "family-calendar.js", src = fs.readFileSync(path.join(own, f), "utf8").replace(/^\s*\/\/.*$/gm, "");
   ok(!/\?\.|\?\?/.test(src), f + " has no optional chaining or ??");
   ok(!/=>|`|\bclass\s+\w|\blet\s|\bconst\s/.test(src), f + " is ES5: no arrows, template strings, classes, let or const");
   ok(!/innerHTML|outerHTML|eval\(|new Function|document\.write/.test(src), f + " draws with elements only");
@@ -99,6 +27,7 @@ for (const f of FILES) {
     "the focused dock app lifts with a soft shadow instead of the ring (with the -webkit- transform)");
   const html = fs.readFileSync(path.join(__dirname, "../tv-home/web/index.html"), "utf8");
   ok(html.indexOf('<link rel="stylesheet" href="own/family.css">') > html.indexOf('href="widgets.css"'), "index.html loads family.css after widgets.css");
+  ok(html.indexOf('<script src="own/family-calendar.js"></script>') > html.indexOf('<script src="widget-detail.js"></script>'), "index.html loads the family calendar after the detail layers");
   ok(!/gameday\.js|family-scenes\.js/.test(html), "the game day card and the custom scene picker are gone (the Scores widget and Follow the sun instead)");
   const wcss = fs.readFileSync(path.join(__dirname, "../tv-home/web/widgets.css"), "utf8");
   ["night", "golden", "dawn", "fog", "water"].forEach((s) => ok(wcss.indexOf("html.lighter.theme-night.scene-" + s + ":not(.cd-bg) .cw-glass > .cw-bg") >= 0 && wcss.indexOf("scene-" + s + "-glass.jpg") > 0,
@@ -106,52 +35,7 @@ for (const f of FILES) {
   ok(/html\.cd-wmode\.idle-photo \.cw\[data-kind="dock"\][^{]*\.cw\[data-kind="keeprow"\][^{]*\{ opacity: 0; \}/.test(wcss), "Hide rows when idle fades the dock and Keep watching in widget mode");
 }
 
-const sb = load(config);
-const Fam = sb.CouchFamily;
-const defined = widgets(sb);
-
-// ---- kid row (kept for later; not in the example design) ----
-{
-  const root = element("div");
-  defined.kidrow(root, { id: "row-a", opts: { kid: "kid-a" } }, { w: 1760, h: 160 }, {});
-  const words = texts(root);
-  ok(words.indexOf("Kid A") >= 0 && words.indexOf("2 shows") >= 0, "the row is labelled Kid A, 2 shows");
-  ok(words.indexOf("Space Picnic") >= 0 && words.indexOf("Moon Market") >= 0, "Kid A's shows are on the row");
-  ok(words.indexOf("River Band") < 0 && words.indexOf("Cloud Bakery") < 0, "another child's shows stay off this row");
-  const cards = acts(root);
-  ok(cards.length === 2 && cards.every((c) => c.attrs["data-act"] === "family"), "each show is a focus stop and OK is not a launch");
-}
-{
-  // the design gate drops opts.kid; the id is still on the loaded config, matched by widget id
-  const root = element("div");
-  defined.kidrow(root, { id: "row-b", opts: {} }, { w: 1760, h: 160 }, {});
-  const words = texts(root);
-  ok(words.indexOf("Kid B") >= 0 && words.indexOf("River Band") >= 0, "a row with no opts.kid still finds its child in the loaded config");
-  ok(words.indexOf("Space Picnic") < 0, "that row is not Kid A's");
-}
-{
-  const pics = load({ design: { family: { kids: [{ id: "kid-a", name: "Kid A", shows: [
-    { title: "Space Picnic", app: "Netflix", image: "backgrounds/mine/space-picnic.jpg" },
-    { title: "Moon Market", app: "YouTube", image: "https://example.invalid/moon.jpg" },
-    { title: "Tiny Trains", app: "Hulu", image: "backgrounds/../secret.jpg" }
-  ] }] } } });
-  const shows = pics.CouchFamily.showsOf(pics.CouchFamily.kid("kid-a"));
-  ok(shows[0].image === "backgrounds/mine/space-picnic.jpg", "a show image under backgrounds/ is kept");
-  ok(!shows[1].image && !shows[2].image, "a link or a path out of backgrounds/ is dropped");
-  const root = element("div");
-  widgets(pics).kidrow(root, { id: "x", opts: { kid: "kid-a" } }, { w: 1760, h: 160 }, {});
-  const withPic = find(root, "data-image");
-  ok(withPic.length === 1 && /backgrounds\/mine\/space-picnic\.jpg/.test(withPic[0].style.backgroundImage), "the card with an image shows it; the others are title cards");
-}
-{
-  const root = element("div");
-  defined.kidrow(root, { id: "missing", opts: { kid: "nobody" } }, { w: 1760, h: 160 }, {});
-  const words = texts(root);
-  ok(words.indexOf("No shows yet") >= 0 && words.indexOf("Picks show up here") >= 0, "a missing child shows a styled empty row, not a throw");
-  ok(find(root, "data-family-empty").length === 1, "the empty row is marked");
-}
-
-// the design gate keeps both kinds and drops opts.kid; the row reads the id from the loaded config
+// the design gate keeps the example as it is written
 {
   const web = path.join(__dirname, "../tv-home/web");
   const gate = {
@@ -163,9 +47,6 @@ const defined = widgets(sb);
   gate.window = gate;
   vm.createContext(gate);
   vm.runInContext(fs.readFileSync(path.join(web, "design.js"), "utf8"), gate);
-  const clean = gate.CouchDesign.sanitize({ objects: [{ id: "row-a", type: "widget", kind: "kidrow", opts: { kid: "kid-a" }, x: 80, y: 396, w: 1760, h: 100 }] });
-  ok(clean.objects && clean.objects[0] && clean.objects[0].kind === "kidrow", "the gate keeps a kidrow");
-  ok(!clean.objects[0].opts || clean.objects[0].opts.kid === undefined, "the gate drops opts.kid, so the row reads the id from the loaded config");
 
   const ex = JSON.parse(fs.readFileSync(path.join(__dirname, "../family/config.family.example.json"), "utf8"));
   const d = gate.CouchDesign.sanitize(ex.design);
@@ -176,16 +57,37 @@ const defined = widgets(sb);
   ok(by.scores && by.scores.kind === "sports" && by.scores.opts.league === "ncaaf" && by.scores.opts.team === "Clemson" && by.scores.w <= 480 && by.scores.h <= 240,
     "the example's Scores card is college football for its team, a compact corner card");
   ok(by.today && by.today.kind === "agenda" && by.today.opts.wstart === "sun", "the example's Today card is the agenda, its month from Sunday");
+  ok(by.scores.opts.games === "mine" && by.scores.opts.zone === "America/New_York", "the Scores card shows only the team's games, in New York time");
+  ok(by.weather && by.weather.kind === "weather" && by.weather.style.panel === "glass", "the built-in weather card is back, frosted");
+  // always on screen: the date with the clock, Today and the weather are widgets of their own (never in the
+  // stack) and of no kind Hide rows when idle fades (widgets.css: dock, keeprow, keep, people)
+  const FADES = ["dock", "keeprow", "keep", "people"];
+  ["date", "today", "weather", "clock"].forEach((id) => ok(by[id] && !by[id].items && FADES.indexOf(by[id].kind) < 0 && !(by[id].style && by[id].style.show), id + " is always on screen: its own widget, never faded or hidden"));
+  ok(by.date.y + by.date.h <= by.clock.y + 40 && by.date.x >= by.clock.x && by.date.x + by.date.w <= by.clock.x + by.clock.w, "the date sits with the big clock, right above it");
+  ok(!d.objects.some((o) => o.kind === "people"), "no people row in the example (item 1)");
+  ok(ex.people.length === 1 && !ex.people[0].kid, "one default person, so Keep watching and the phone remote have someone to belong to");
+  const st = d.objects.filter((o) => o.kind === "stack");
+  ok(st.length === 1, "one Smart stack");
+  const items = st[0].items.map((x) => x.kind);
+  ok(items.join() === "countdown,bins,nowplaying,speakers,memory,stocks,news,controls", "the stack holds only the extra cards: " + items.join());
+  ok(items.every((k) => ["date", "agenda", "weather", "clock"].indexOf(k) < 0), "the date, Today and the weather are never in the stack");
+  const it = {}; st[0].items.forEach((x) => { it[x.kind] = x; });
+  ok(it.countdown.opts.label === "Christmas" && it.countdown.opts.month === 12 && it.countdown.opts.day === 25, "the countdown is to Christmas, 25 December");
+  ok(!it.bins.opts || !it.bins.opts.weekday, "bins: not set, so the card asks to be set up in its settings");
+  ok(it.stocks.opts.tickers.join() === "^GSPC,^DJI,^IXIC", "Markets: the S&P 500, the Dow and the Nasdaq");
+  ok(it.news.opts.feed === "npr", "news: US top stories from NPR");
+  ok(!it.controls.opts || !Object.keys(it.controls.opts).length, "the Control Centre is the built-in widget as it ships, with nothing set");
+  ok(!ex.design.family, "no family block: the calendar takes its week start from the Today card");
   ok(by.keep && by.keep.style && by.keep.style.show === "live", "the example hides an empty Keep watching");
   ok(by.date && by.date.style.panel === "glass" && by.date.style.corners === "pill", "the example's date is a glass pill");
   ok(by.dock && by.dock.opts.apps[0] === "input:HDMI_1", "the example's dock starts with the Apple TV on HDMI 1");
   ok(gate.CouchDesign.sanitize({ objects: [{ id: "k", type: "widget", kind: "dock", opts: { apps: ["input:HDMI_1", "input:../x", "input:" + "a".repeat(60)] }, x: 0, y: 0, w: 400, h: 120 }] }).objects[0].opts.apps.join() === "input:HDMI_1",
     "the gate keeps an input name in a dock and drops a bad one");
-  ok(!d.objects.some((o) => o.kind === "kidrow" || o.kind === "gameday"), "the example design has no kid rows and no game day card");
+  ok(!fs.existsSync(path.join(own, "kidrow.js")) && !d.objects.some((o) => o.kind === "kidrow" || o.kind === "gameday"), "no kid rows and no game day card");
   ok(ex.home.sun_sync === true && ex.home.scenes.join() === "dawn,golden,night", "the example follows the sun over three scenes with hills");
-  ok(ex.home.idle_photo_seconds === 10 && ex.home.lighter === true, "the example hides the rows when idle and uses the Lighter home");
+  ok(ex.home.idle_photo_seconds === 30 && ex.home.lighter === true, "the example hides the rows when idle and uses the Lighter home");
   ok(ex.home.inputs[0].port === 1 && /^Apple TV/.test(ex.home.inputs[0].label) && ex.home.inputs[0].image === "app-icons/appletv.png", "the Apple TV is pinned on HDMI 1 with its picture");
-  ok(!/calendar|ics|webcal/i.test(JSON.stringify(ex).replace(/"agenda"/g, "")), "the example has no calendar link (it is entered on the TV)");
+  ok(!/webcal:|https?:|\.ics\b/i.test(JSON.stringify(ex)), "the example has no calendar or other link (the calendar is entered on the TV)");
 }
 
 console.log("OK: " + n + " family widget checks");
