@@ -8,7 +8,6 @@
 (function (root) {
   "use strict";
 
-  var DAY = 86400000;
   function startOf(ms) { var d = new Date(ms); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); }
   // one press: Left and Right a day, Up and Down a week (calendar days, so a clock change never skips one)
   function moveDay(ms, dx, dy) { var d = new Date(ms); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + (dx || 0) + 7 * (dy || 0)).getTime(); }
@@ -54,6 +53,7 @@
     var note = env.demo || src.events ? "" : src.err ? "Your calendar could not be read" : "Reading your calendar";
     // the TV reads today and the next 7 days (app.js calWindow); other days are not "nothing on"
     function loaded(ms) { return env.demo || (ms >= today && ms < moveDay(today, 8, 0)); }
+    function on(ms) { return loaded(ms) ? eventsOn(evs, ms) : []; }
 
     function when(e) { return e.allDay ? "All day" : K.hhmm(e.start, env); }
     function dayWord(ms) { return ms === today ? "Today" : ms === moveDay(today, 1, 0) ? "Tomorrow" : ms === moveDay(today, -1, 0) ? "Yesterday" : K.DAYS[new Date(ms).getDay()]; }
@@ -61,7 +61,7 @@
 
     // the picked day: its date big, then its events
     function dayCol() {
-      var d = new Date(sel), list = eventsOn(evs, sel);
+      var d = new Date(sel), list = on(sel);
       var col = E("div", "fcal-day", "", [E("div", "cwd-label", "color:#ff453a", [dayWord(sel)]),
         E("div", "cwd-huge", "font-size:180px;line-height:.9", [String(d.getDate())]),
         E("div", "cwd-mid", "", [K.MONTHS[d.getMonth()] + " " + d.getFullYear()])]);
@@ -77,20 +77,21 @@
       return col;
     }
     function weekView() {
-      var rows = weekOf(sel, ws).map(function (ms) {
-        var these = eventsOn(evs, ms), words = !loaded(ms) ? "" : these.length ? these.slice(0, 3).map(function (e) { return e.title + (e.allDay ? "" : " " + K.hhmm(e.start, env)); }).join(", ") + (these.length > 3 ? ", and " + (these.length - 3) + " more" : "") : "Nothing on";
+      var days = weekOf(sel, ws), first = new Date(days[0]);
+      var rows = days.map(function (ms) {
+        var these = on(ms), words = !loaded(ms) ? "" : these.length ? these.slice(0, 3).map(function (e) { return e.title + (e.allDay ? "" : " " + K.hhmm(e.start, env)); }).join(", ") + (these.length > 3 ? ", and " + (these.length - 3) + " more" : "") : "Nothing on";
         var r = E("div", "fcal-row" + (ms === sel ? " sel" : "") + (ms === today ? " today" : ""), "", [E("b", "", "", [short(ms)]), E("span", "cwd-ell", these.length ? "" : "opacity:.55", [words])]);
         r.setAttribute("data-day", String(ms));
         return r;
       });
-      return E("div", "fcal-side", "", [D.label("This week"), E("div", "fcal-week", "", rows)]);
+      return E("div", "fcal-side", "", [D.label(days.indexOf(today) >= 0 ? "This week" : "Week of " + K.MONTHS[first.getMonth()] + " " + first.getDate()), E("div", "fcal-week", "", rows)]);
     }
     function monthView() {
       var d = new Date(sel), y = d.getFullYear(), m = d.getMonth();
       var cells = K.weekHead(ws).map(function (x) { return E("span", "h", "", [x]); });
       monthCells(y, m, ws).forEach(function (k) {
         if (k === null) { cells.push(E("span", "", "", [""])); return; }
-        var ms = new Date(y, m, k).getTime(), busy = eventsOn(evs, ms).length > 0;
+        var ms = new Date(y, m, k).getTime(), busy = on(ms).length > 0;
         var c = E("span", (ms === sel ? "sel " : "") + (ms === today ? "today " : "") + (busy ? "busy" : ""), "", [E("b", "", "", [String(k)])]);
         c.setAttribute("data-day", String(ms));
         cells.push(c);
