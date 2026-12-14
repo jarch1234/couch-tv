@@ -569,7 +569,8 @@ enum DesignWidgets {
                         "picks", "app", "folder", "dock", "appgrid", "games", "nowplaying", "soundscape", "speakers", "aircon",
                         "scenes", "controls", "camera", "doorbell", "energy", "sensor", "battery", "pool", "bins", "people",
                         "agenda", "note", "list", "card", "quote", "word", "news", "sports", "stocks", "commute",
-                        "welcome", "quick", "wifi", "guide", "screentime", "ask", "agent", "stack", "tvsettings"
+                        "welcome", "quick", "wifi", "guide", "screentime", "ask", "agent", "stack", "tvsettings",
+                        "kidrow", "gameday"
     ]
 
     /// The options each kind takes (design.js WOPT).
