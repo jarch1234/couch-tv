@@ -52,6 +52,8 @@
     if (!src) return D.setup(card, env);
     var evs = src.events || [];
     var note = env.demo || src.events ? "" : src.err ? "Your calendar could not be read" : "Reading your calendar";
+    // the TV reads today and the next 7 days (app.js calWindow); other days are not "nothing on"
+    function loaded(ms) { return env.demo || (ms >= today && ms < moveDay(today, 8, 0)); }
 
     function when(e) { return e.allDay ? "All day" : K.hhmm(e.start, env); }
     function dayWord(ms) { return ms === today ? "Today" : ms === moveDay(today, 1, 0) ? "Tomorrow" : ms === moveDay(today, -1, 0) ? "Yesterday" : K.DAYS[new Date(ms).getDay()]; }
@@ -65,6 +67,7 @@
         E("div", "cwd-mid", "", [K.MONTHS[d.getMonth()] + " " + d.getFullYear()])]);
       var box = E("div", "fcal-evs", "", []);
       if (note) box.appendChild(E("div", "cwd-text", "", [note]));
+      else if (!loaded(sel)) box.appendChild(E("div", "cwd-text", "", ["Events show for today and the next 7 days."]));
       else if (!list.length) box.appendChild(E("div", "cwd-text", "", ["Nothing on."]));
       list.slice(0, 6).forEach(function (e, i) {
         box.appendChild(E("div", "cwd-ev", "", [E("i", "", "background:" + K.EV_COL[i % K.EV_COL.length]), E("span", "cwd-ell", "", [e.title]), E("b", "", "flex:none;margin-left:14px", [when(e)])]));
@@ -75,7 +78,7 @@
     }
     function weekView() {
       var rows = weekOf(sel, ws).map(function (ms) {
-        var these = eventsOn(evs, ms), words = these.length ? these.slice(0, 3).map(function (e) { return e.title + (e.allDay ? "" : " " + K.hhmm(e.start, env)); }).join(", ") + (these.length > 3 ? ", and " + (these.length - 3) + " more" : "") : "Nothing on";
+        var these = eventsOn(evs, ms), words = !loaded(ms) ? "" : these.length ? these.slice(0, 3).map(function (e) { return e.title + (e.allDay ? "" : " " + K.hhmm(e.start, env)); }).join(", ") + (these.length > 3 ? ", and " + (these.length - 3) + " more" : "") : "Nothing on";
         var r = E("div", "fcal-row" + (ms === sel ? " sel" : "") + (ms === today ? " today" : ""), "", [E("b", "", "", [short(ms)]), E("span", "cwd-ell", these.length ? "" : "opacity:.55", [words])]);
         r.setAttribute("data-day", String(ms));
         return r;
