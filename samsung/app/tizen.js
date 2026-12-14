@@ -426,6 +426,10 @@
     x.send(JSON.stringify(TV_ID ? { app: pkg, tv: TV_ID } : { app: pkg }));
   }
 
+  // times this page went to the background (an app it opened took the screen)
+  var LEFT = 0;
+  document.addEventListener("visibilitychange", function () { if (document.hidden) LEFT++; });
+
   function launch(pkg) {
     if (pkg === SKY) return openSky();
     var a = byPkg[pkg], m = MAP[pkg];
@@ -439,11 +443,17 @@
     (function attempt(i) {
       if (i >= ids.length) { send("log", "launch failed for " + pkg + ", asking the bridge"); bridgeLaunch(pkg); return; }
       try {
+        var left = LEFT;
         tizen.application.launch(ids[i], function () {
             send("log", "launched " + ids[i]);
             // Some store apps (SVT Play, #327) report success and open nothing. If our page is still
-            // in front a few seconds later, ask the bridge to launch it over REST instead.
-            setTimeout(function () { if (!document.hidden) { send("log", ids[i] + " did not open, asking the bridge"); bridgeLaunch(pkg); } }, 3500);
+            // in front a few seconds later, ask the bridge to launch it over REST instead. Not when the app
+            // took the screen meanwhile or is still starting: a second launch can freeze a slow app (HBO Max).
+            setTimeout(function () {
+              var ask = function () { if (!document.hidden && LEFT === left) { send("log", ids[i] + " did not open, asking the bridge"); bridgeLaunch(pkg); } };
+              if (document.hidden || LEFT !== left) return;
+              try { tizen.application.getAppsContext(function (ctx) { if (!(ctx || []).some(function (c) { return c && c.appId === ids[i]; })) ask(); }, ask); } catch (e) { ask(); }
+            }, 3500);
           },
           function (err) { send("log", "launch " + ids[i] + ": " + (err && err.name)); attempt(i + 1); });
       } catch (e) { send("log", "launch " + ids[i] + " threw " + e); attempt(i + 1); }
