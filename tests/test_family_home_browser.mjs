@@ -1,5 +1,5 @@
 // The family home (family/config.family.example.json) on the real TV page, 1920x1080, in headless Chromium:
-//  1. OK on the Apple TV tile in the dock switches to HDMI 1 through the app's own input switch
+//  1. OK on the Apple TV+ tile or the Disney+ tile in the dock switches to HDMI 1 through the app's own input switch
 //     (TVOS.openInput, the path a Samsung takes with tizen.tvwindow), never through a remote key;
 //  2. Follow the sun (home.sun_sync) picks dawn in the morning, golden in the afternoon and night after dark,
 //     and the hills over the clock (#cd-depth), the glass clock's fill and the frosted cards (the scene's
@@ -96,6 +96,13 @@ const nav = (page, id, i) => page.evaluate(([a, b]) => window.CouchDesign.nav.fo
   const calls = await page.evaluate(() => ({ opened: window.__opened, keys: window.__keys.length }));
   ok(calls.opened.length === 1 && calls.opened[0] === "HDMI_1", "OK switched with TVOS.openInput(\"HDMI_1\"): " + JSON.stringify(calls.opened));
   ok(calls.keys === 0, "no remote key was sent for the input");
+  const disney = await page.evaluate(() => { const t = document.querySelectorAll('.cw-o[data-obj="dock"] .cw-app')[3]; return { arg: t.getAttribute("data-arg"), name: t.getAttribute("data-name"), pic: !!t.querySelector('img[src*="disney"]') }; });
+  ok(disney.arg === "input:HDMI_1.disney" && disney.name === "Disney+" && disney.pic, "the fourth tile is Disney+, an HDMI 1 tile with its picture: " + JSON.stringify(disney));
+  await nav(page, "dock", 3);
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(800);
+  const both = await page.evaluate(() => window.__opened);
+  ok(both[1] === "HDMI_1.disney", "OK on Disney+ goes to HDMI 1 too (the Samsung opens HDMI_1.disney as port 1): " + JSON.stringify(both));
   ok(!errors.length, "no page errors: " + errors.join(" | "));
   await ctx.close();
 }

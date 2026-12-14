@@ -48,12 +48,10 @@ class FamilyPublic(unittest.TestCase):
         self.assertNotIn("people", kinds)
         self.assertNotIn("kidrow", kinds)
         by_id = {o["id"]: o for o in pub["design"]["objects"]}
-        # the Apple TV on HDMI 1 first in the dock (the home's input tile, TV.openInput), then the apps
-        self.assertEqual(by_id["dock"]["opts"]["apps"], ["input:HDMI_1", "netflix", "youtube", "disney"])
+        # Apple TV+ and Disney+ are both on the Apple TV: two input tiles for HDMI 1 (TV.openInput)
+        self.assertEqual(by_id["dock"]["opts"]["apps"], ["input:HDMI_1", "netflix", "youtube", "input:HDMI_1.disney"])
         inputs = pub["home"]["inputs"]
-        self.assertEqual([i["port"] for i in inputs], [1])
-        self.assertIn("Apple TV", inputs[0]["label"])
-        self.assertIn("Disney+", inputs[0]["label"])
+        self.assertEqual([(i.get("port"), i.get("id"), i["label"]) for i in inputs], [(1, None, "Apple TV+"), (None, "HDMI_1.disney", "Disney+")])
         # built in settings: Follow the sun over scenes with hills, Hide rows when idle, the Lighter home
         home = pub["home"]
         self.assertIs(home["sun_sync"], True)

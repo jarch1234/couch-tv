@@ -10,11 +10,11 @@ This is a couch-tv layout for one Samsung TV, in the style of the Night and Gold
 - a **Smart stack** under the weather, taking turns every 20 seconds: a countdown to Christmas, bins, Now playing, Speakers, On this day, Markets (the S&P 500, the Dow and the Nasdaq), NPR News headlines and the built in Control Centre. Each shows its own clean empty state until it has something to show;
 - the **Today** card (the agenda widget) at the right. OK on it, or on the date, opens the family calendar;
 - Keep watching as poster cards above the dock, hidden when there is nothing to keep watching;
-- a rounded glass dock: the Apple TV on HDMI 1, then Netflix, YouTube and Disney+, with the TV's own app logos (`tv-home/web/app-icons/`). The focused app lifts a little with a soft shadow;
+- a rounded glass dock: Apple TV+, Netflix, YouTube and Disney+, with the TV's own app logos (the catalogue's `tv-home/web/app-icons/` where the TV has none). The focused app lifts a little with a soft shadow;
 - **Hide rows when idle** (`home.idle_photo_seconds`): after 30 seconds without a press, the dock and Keep watching fade. The clock with its date, the weather, Today and the other cards always stay. Any press brings them back;
 - the **Lighter home** (`home.lighter`): no live blur anywhere, so a 2020 Samsung keeps up (see "Glass on this TV" below).
 
-Disney+ and Apple TV+ are on the Apple TV, on HDMI 1 (the Sonos Beam is on HDMI 2, the ARC port). OK on the Apple TV tile in the dock switches the TV to HDMI 1.
+Disney+ and Apple TV+ are on the Apple TV, on HDMI 1 (the Sonos Beam is on HDMI 2, the ARC port). OK on either tile in the dock switches the TV to HDMI 1.
 
 There is no people row: one person (`Family`) owns Keep watching and the phone remote. Nothing else on this home reads the people (the calendar, Today, Scores, the dock, Home settings and the bridge work the same with one).
 
@@ -43,7 +43,7 @@ The bridge reads `COUCH_CONFIG` when that variable is set, and `config.json` in 
 A config that already has the family home keeps its own data. Copy only the layout and the home settings from the example:
 
 1. Replace `design.background`, `design.objects` and `design.family` with the example's.
-2. In `home`, copy `look`, `scenes`, `sun_sync`, `sun_rotate_minutes`, `clock`, `lighter`, `idle_photo_seconds`, `wx_unit` and `start_focus`, and set `home.inputs` to the Apple TV on port 1 (with its `image`).
+2. In `home`, copy `look`, `scenes`, `sun_sync`, `sun_rotate_minutes`, `clock`, `lighter`, `idle_photo_seconds`, `wx_unit` and `start_focus`, and `inputs` (the Apple TV+ and Disney+ tiles, both HDMI 1).
 3. Set `people` to one person. Keep your own `weather`, `tvs` and `bridge`.
 
 ## The background: Follow the sun
@@ -80,7 +80,7 @@ OK on it, or on the date, opens the family calendar (`own/family-calendar.js`, s
 
 ## The dock and the Apple TV
 
-`home.inputs` pins the Apple TV on port 1, with the Apple TV picture (`app-icons/appletv.png`). The dock names it `input:HDMI_1`, the id the home gives HDMI 1 on a Samsung, which lists no inputs of its own. OK on it goes through the home's own input switch (`TV.openInput("HDMI_1")`, `tizen.tvwindow` on the Samsung), not a remote key. A remote's HDMI key is ignored on this TV, and the TV leaves an input whose device is asleep out of its list of connected inputs, so the app asks for the port anyway.
+`home.inputs` pins two tiles on HDMI 1: Apple TV+ (`"port": 1`, the id `HDMI_1`) and Disney+ (`"id": "HDMI_1.disney"`), each with its picture from `app-icons/`. The dock names them `input:HDMI_1` and `input:HDMI_1.disney` (a Samsung lists no inputs of its own, so the ids stay as written). OK on either goes through the home's own input switch (`TV.openInput`, `tizen.tvwindow` on HDMI 1), not a remote key. A remote's HDMI key is ignored on this TV, and the TV leaves an input whose device is asleep out of its list of connected inputs, so the app asks for the port anyway.
 
 The focused app lifts with a soft shadow instead of the white ring (`tv-home/web/own/family.css`).
 
@@ -92,7 +92,7 @@ The focused app lifts with a soft shadow instead of the white ring (`tv-home/web
 
 Back closes whatever is open (a detail, a menu) and otherwise does nothing on the home. Five quick presses, or Back held for about 5 seconds, still switch the design off to couch-tv's own home: the built in way out of a broken design.
 
-OK on the Apple TV tile shows HDMI 1 inside couch-tv, and the Samsung remote's Back closes it to the home. Leaving a Samsung app (Netflix, YouTube and the others) goes to Samsung's home, not to couch-tv: while an app is on screen, Tizen 5.5 pauses couch-tv (a web app cannot run in the background), and when the app closes Samsung shows its own home. Nothing on the TV can bring couch-tv back by itself. The bridge opens couch-tv only when the TV is switched on; watching for apps closing would mean reading every app's state over and over, which made some Samsungs blip their sound (#53). The quickest way back is **Home on the phone remote**, which opens couch-tv; on the TV remote, Home, then couch-tv at the front of Samsung's row.
+OK on Apple TV+ or Disney+ shows HDMI 1 inside couch-tv, and the Samsung remote's Back closes it to the home. Leaving a Samsung app (Netflix, YouTube and the others) goes to Samsung's home, not to couch-tv: while an app is on screen, Tizen 5.5 pauses couch-tv (a web app cannot run in the background), and when the app closes Samsung shows its own home. Nothing on the TV can bring couch-tv back by itself. The bridge opens couch-tv only when the TV is switched on; watching for apps closing would mean reading every app's state over and over, which made some Samsungs blip their sound (#53). The quickest way back is **Home on the phone remote**, which opens couch-tv; on the TV remote, Home, then couch-tv at the front of Samsung's row.
 
 ## After a change
 

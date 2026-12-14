@@ -378,7 +378,8 @@
   // An input tile from home.inputs: its id is "HDMI_<port>" (app.js, resolveInputs, when the TV
   // lists no inputs of its own, which a Samsung never does).
   function openInput(id) {
-    var m = /^HDMI_([1-4])$/.exec(String(id || ""));
+    // "HDMI_1.disney": a second tile for the same port (home.inputs with its own id)
+    var m = /^HDMI_([1-4])(\.[a-z]+)?$/.exec(String(id || ""));
     if (!m) return false;
     return openHdmi(parseInt(m[1], 10), "HDMI " + m[1]);
   }

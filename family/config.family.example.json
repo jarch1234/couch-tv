@@ -49,9 +49,15 @@
     "inputs": [
       {
         "port": 1,
-        "label": "Apple TV (Disney+, Apple TV+)",
+        "label": "Apple TV+",
         "icon": "hdmi",
         "image": "app-icons/appletv.png"
+      },
+      {
+        "id": "HDMI_1.disney",
+        "label": "Disney+",
+        "icon": "hdmi",
+        "image": "app-icons/disney.png"
       }
     ],
     "start_focus": "apps",
@@ -264,7 +270,7 @@
             "input:HDMI_1",
             "netflix",
             "youtube",
-            "disney"
+            "input:HDMI_1.disney"
           ]
         }
       }

@@ -98,6 +98,8 @@ function tv(opts) {
   const e = { keyCode: 10009, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, stopPropagation() {}, stopImmediatePropagation() {} };
   t.fire(t.docOn, "keydown", e);
   ok(t.shown.indexOf("hidden") > 0 && e.defaultPrevented, "Back closes the input window and stays in couch-tv: " + t.shown);
+  const t3 = tv({});
+  ok(t3.s.TVOS.openInput("HDMI_1.disney") === true && t3.shown[0] === "HDMI 1" && t3.s.TVOS.openInput("HDMI_1.x/y") === false, "the Disney+ tile's HDMI_1.disney opens HDMI 1 too");
   const t2 = tv({});
   t2.s.TVOS.openInput("HDMI_1");
   t2.hide(true);
