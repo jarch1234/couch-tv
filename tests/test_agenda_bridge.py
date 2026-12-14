@@ -25,16 +25,21 @@ def resolver(table):
 
 
 class FakeContent:
-    def __init__(self, data):
-        self.data = data
+    """aiohttp's StreamReader: the body comes in pieces, and read(n) gives only what has come so far."""
+    def __init__(self, data, piece=None):
+        self.pieces = [data[i:i + piece] for i in range(0, len(data), piece)] if piece else [data]
 
     async def read(self, n):
-        return self.data[:n]
+        return self.pieces[0][:n]
+
+    async def iter_chunked(self, n):
+        for p in self.pieces:
+            yield p
 
 
 class FakeResponse:
-    def __init__(self, status, body=b"", headers=None):
-        self.status, self.headers, self.content = status, headers or {}, FakeContent(body)
+    def __init__(self, status, body=b"", headers=None, piece=None):
+        self.status, self.headers, self.content = status, headers or {}, FakeContent(body, piece)
 
     async def __aenter__(self):
         return self
@@ -111,6 +116,18 @@ class FetchTests(unittest.TestCase):
             run(agenda.fetch("https://cal.example.com/private-SECRET.ics", s, PUBLIC))
         self.assertNotIn("SECRET", str(e.exception))
 
+    def test_a_calendar_in_pieces_comes_back_whole(self):
+        big = ICS.replace("END:VCALENDAR", "".join("BEGIN:VEVENT\r\nSUMMARY:Practice %d\r\nEND:VEVENT\r\n" % i for i in range(300)) + "END:VCALENDAR")
+        s = FakeSession({"https://cal.example.com/x.ics": (200, big.encode(), None, 1000)})
+        self.assertEqual(run(agenda.fetch("https://cal.example.com/x.ics", s, PUBLIC)), big)
+
+    def test_a_cut_off_calendar_is_refused(self):
+        s = FakeSession({"https://cal.example.com/x.ics": (200, ICS[:-20].encode())})
+        with self.assertRaises(agenda.CalendarError) as e:
+            run(agenda.fetch("https://cal.example.com/x.ics", s, PUBLIC))
+        self.assertEqual(str(e.exception), "not a calendar")
+        self.assertTrue(agenda.is_calendar(ICS.lower() + " \n\n"))
+
     def test_too_big(self):
         s = FakeSession({"https://cal.example.com/x.ics": (200, b"BEGIN:VCALENDAR\n" + b"x" * (agenda.MAX_BYTES + 10))})
         with self.assertRaises(agenda.CalendarError):
@@ -176,6 +193,28 @@ class ServerTests(unittest.TestCase):
         a = pathlib.Path(__file__).resolve().parent.parent.joinpath("bridge", "agenda.py").read_text(encoding="utf-8")
         for never in ["log", "open(", "print("]:
             self.assertNotIn(never + "", a.split('"""', 2)[2], "agenda.py keeps nothing (" + never + ")")
+
+    def test_a_cut_off_calendar_is_a_failure_for_the_tv(self):
+        # the TV keeps its last good events on a failed read (tv-home/web/app.js calRefresh), never a part
+        import json
+        from unittest import mock
+        import server
+        real = agenda.fetch
+        s = FakeSession({"https://cal.example.com/x.ics": (200, ICS.encode(), None, 40)})
+
+        class Request:
+            body_exists = True
+
+            async def json(self):
+                return {"url": "https://cal.example.com/x.ics"}
+
+        with mock.patch.object(agenda, "fetch", lambda url: real(url, s, PUBLIC)):
+            r = run(server.h_calendar(Request()))
+        self.assertEqual((r.status, json.loads(r.body)), (200, {"ok": True, "text": ICS}))
+        s.answers["https://cal.example.com/x.ics"] = (200, ICS[:-20].encode(), None, 40)
+        with mock.patch.object(agenda, "fetch", lambda url: real(url, s, PUBLIC)):
+            r = run(server.h_calendar(Request()))
+        self.assertEqual((r.status, json.loads(r.body)), (400, {"ok": False, "error": "not a calendar"}))
 
 
 if __name__ == "__main__":

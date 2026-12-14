@@ -84,7 +84,8 @@ def _pinned_connector(pinned):
 
 
 def is_calendar(text):
-    return "BEGIN:VCALENDAR" in text[:2000].upper()
+    """A whole calendar: a read cut off part way must never replace the TV's last good events."""
+    return "BEGIN:VCALENDAR" in text[:2000].upper() and text.rstrip()[-13:].upper() == "END:VCALENDAR"
 
 
 async def fetch(url, session=None, resolve=socket.getaddrinfo):
@@ -115,9 +116,11 @@ async def fetch(url, session=None, resolve=socket.getaddrinfo):
                     continue
                 if r.status < 200 or r.status >= 300:
                     raise CalendarError("http %d" % r.status)
-                data = await r.content.read(MAX_BYTES + 1)
-                if len(data) > MAX_BYTES:
-                    raise CalendarError("too big")
+                data = bytearray()
+                async for chunk in r.content.iter_chunked(65536):
+                    data += chunk
+                    if len(data) > MAX_BYTES:
+                        raise CalendarError("too big")
                 text = data.decode("utf-8", "replace")
                 if not is_calendar(text):
                     raise CalendarError("not a calendar")
