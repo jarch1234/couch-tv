@@ -255,6 +255,38 @@ function updater(version, mem, xhr) {
   assert.deepStrictEqual(shown, ["HDMI 3"], "nothing else opens a window");
 }
 
+// ---- tizen.js: a port the TV leaves out of "connected" (its device asleep) is still asked for ----
+{
+  const shown = [], notes = [];
+  let refuse = false;
+  const s = {
+    location: { search: "" }, COUCH_TIZEN: {}, COUCH_TIZEN_APPS: {}, localStorage: storage({}),
+    setTimeout() { return 0; }, clearTimeout() {}, JSON,
+    tizen: {
+      application: { getAppsInfo() {} }, tvinputdevice: { registerKey() { throw new Error("no"); } },
+      systeminfo: { getPropertyValue(name, ok) { ok({ connected: [{ type: "TV", number: 1 }, { type: "HDMI", number: 2 }] }); } },
+      tvwindow: {
+        setSource(src, ok, bad) { if (refuse) { bad({ name: "NotFoundError", message: "no signal" }); return; } shown.push(src.type + " " + src.number); ok(); },
+        show(ok) { ok(); }, hide(ok) { ok(); }
+      }
+    },
+    document: {
+      hidden: false, addEventListener() {}, getElementById() { return null; },
+      createElement() { return { style: {}, set textContent(t) { notes.push(t); } }; },
+      body: { appendChild() {} }
+    },
+    addEventListener() {}
+  };
+  s.window = s;
+  run("tizen.js", s);
+  assert.strictEqual(s.TVOS.openInput("HDMI_1"), true);
+  assert.deepStrictEqual(shown, ["HDMI 1"], "HDMI 1 asleep: the window still switches to it");
+  refuse = true;
+  s.TVOS.openInput("HDMI_4");
+  assert.deepStrictEqual(shown, ["HDMI 1"]);
+  assert.ok(notes.some((t) => /HDMI 4 did not open \(HDMI 4 not connected\)\. The TV lists: TV 1, HDMI 2/.test(t)), notes.join(" | "));
+}
+
 // A minimized #327 observation plus a synthetic successful-visibility control.
 {
   const fixture = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures/compatibility/adapter-cases.json"), "utf8")).samsung;

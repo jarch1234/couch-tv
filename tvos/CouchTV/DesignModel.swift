@@ -570,7 +570,7 @@ enum DesignWidgets {
                         "scenes", "controls", "camera", "doorbell", "energy", "sensor", "battery", "pool", "bins", "people",
                         "agenda", "note", "list", "card", "quote", "word", "news", "sports", "stocks", "commute",
                         "welcome", "quick", "wifi", "guide", "screentime", "ask", "agent", "stack", "tvsettings",
-                        "kidrow", "gameday"
+                        "kidrow"
     ]
 
     /// The options each kind takes (design.js WOPT).

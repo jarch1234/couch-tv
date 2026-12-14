@@ -364,7 +364,7 @@
     "aircon", "scenes", "controls", "camera", "doorbell", "energy", "sensor", "battery", "pool",
     "bins", "people", "agenda", "note", "list",
     "card", "quote", "word", "news", "sports", "stocks", "commute",
-    "welcome", "quick", "wifi", "guide", "screentime", "ask", "agent", "stack", "tvsettings", "kidrow", "gameday"];
+    "welcome", "quick", "wifi", "guide", "screentime", "ask", "agent", "stack", "tvsettings", "kidrow"];
   // which panel each kind has when its style does not say (glass, solid, colour, paper, none)
   var WPANEL = { clock: "none", tallclock: "none", glassclock: "none", flipclock: "none", date: "none", welcome: "none", quote: "none", quick: "none",
     photo: "none", slideshow: "none", mosaic: "none", artframe: "none", memory: "none", keep: "none", keeprow: "none", upnext: "none", picks: "none",
@@ -417,6 +417,8 @@
       var A = typeof window !== "undefined" && window.CouchApps;
       return SAN.list(v, 16, function (p) {
         if (p === "tvsettings") return p;   // the TV's own settings, as an app (Phase 3 item 17)
+        // an input the home pins (home.inputs, app.js resolveInputs: "input:HDMI_1"); a dock shows it only on a TV that pins it
+        if (typeof p === "string" && /^input:[A-Za-z0-9_.-]{1,40}$/.test(p)) return p;
         if (!A) return pkgOk(p) && KEEP.indexOf(p) < 0 ? p : undefined;
         if (A.get(p)) return p;
         return pkgOk(p) && KEEP.indexOf(p) < 0 ? A.idOf(p) || undefined : undefined;
@@ -455,7 +457,7 @@
     arrive_h: function (v) { return SAN.n(v, 0, 23, true); }, arrive_m: function (v) { return SAN.n(v, 0, 59, true); },
     buffer: function (v) { return SAN.n(v, 0, 60, true); }, weekdays: SAN.b
   };
-  var WEB_LEAGUES = ["afl", "nrl", "aleague", "epl", "nba", "bbl", "cricket"];
+  var WEB_LEAGUES = ["afl", "nrl", "aleague", "epl", "nba", "bbl", "cricket", "ncaaf"];
   var WEB_FEEDS = ["abc", "abc-justin", "abc-sport", "abc-business", "sbs", "guardian", "bbc", "rnz"];
   var WOPT = {
     clock: "format ampm seconds date align zone look scene", tallclock: "format align zone", glassclock: "format scene zone", analog: "seconds numbers zone", flipclock: "format zone",
@@ -466,7 +468,7 @@
     app: "apps icon", folder: "label apps cols names add", dock: "apps more icon", appgrid: "apps cols names", games: "label apps",
     nowplaying: "", soundscape: "sound volume", speakers: "",
     aircon: "entity others tint", scenes: "label", controls: "label controls cols", camera: "label", doorbell: "", energy: "", sensor: "label", battery: "low",
-    bins: "label weekday alt anchor lid_a lid_b bin_a bin_b", people: "names", agenda: "label align days", note: "align byline", list: "label icon align done",
+    bins: "label weekday alt anchor lid_a lid_b bin_a bin_b", people: "names", agenda: "label align days wstart", note: "align byline", list: "label icon align done",
     card: "label text icon", quote: "text sub mood", word: "lang meaning", news: "feed label align count", sports: "label league team align games", stocks: "label tickers align price", commute: "label arrive_h arrive_m buffer weekdays align",
     welcome: "kicker text sub align source times", quick: "quick align", wifi: "align hidepass", guide: "align", screentime: "align appcount", ask: "label align keep", agent: "label align keep who", stack: "",
     tvsettings: "words"
@@ -695,6 +697,8 @@
       // or two, as a gradient (the widget presets): two colours and an angle, nothing else
       if (SAN.c(bg.colour2)) { out.background.colour2 = SAN.c(bg.colour2); put(out.background, "angle", SAN.n(bg.angle, 0, 360, true)); put(out.background, "radial", SAN.b(bg.radial)); }
     }   // one plain colour, in a plain colour format
+    // depth with no picture: the home's own scenes stay (Follow the sun included), with their hills over a clock behind
+    if (!out.background && bg.depth === true) out.background = { depth: true };
     var ap = obj(raw.apps), a = {};
     put(a, "order", SAN.list(ap.order, 40, function (p) { return pkgOk(p) ? p : undefined; }));
     put(a, "hidden", SAN.list(ap.hidden, 200, function (p) { return pkgOk(p) && KEEP.indexOf(p) < 0 ? p : undefined; }));
@@ -1261,6 +1265,14 @@
       out.push(H + ".cd-bg #scenes .gclock .fill{filter:brightness(1.32) saturate(1.08)}");
       // a plain colour has no scene picture behind the digits (none is loaded): the clock is frosted white, as over a video
       if (col) out.push(H + " #scenes .gclock .fill{background-image:none !important;color:rgba(255, 255, 255, 0.8) !important;filter:none !important}");
+    }
+    // background {depth: true} with no picture: widget mode hides the home scene's own hills (widgets.css), so
+    // #cd-depth draws the current scene's (html.scene-<id>, which Follow the sun changes) over the widgets behind
+    if (!src && !col && bg.depth === true) {
+      var DH = H + ".cd-wmode.theme-night";
+      out.push(H + " #cd-depth{display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:1;pointer-events:none;background-repeat:no-repeat;background-size:100vw 100vh}");
+      ["night", "golden", "fog", "dawn"].forEach(function (s) { out.push(DH + ".scene-" + s + " #cd-depth{display:block;background-image:" + cssUrl("backgrounds/scene-" + s + "-fg.webp") + "}"); });
+      out.push(DH + " body.night #cd-depth{filter:brightness(0.72)}" + H + ".expanded #cd-depth{display:none !important}");
     }
 
     // the words of v1 designs (design.texts); newer designs use objects of type "text"
@@ -2164,7 +2176,7 @@
   if (document.addEventListener) document.addEventListener("visibilitychange", function () { if (VP) VP.play(vidWanted()); });
   // (also once the photo has loaded: before that the hills wait, so they never show over the old scene)
   function depthLayer(d) {
-    var src = imgOk(obj(d.background).image), depth = !!(src && BG.ok && depthSrc(obj(d.background), src));
+    var bgd = obj(d.background), src = imgOk(bgd.image), depth = !!(src ? BG.ok && depthSrc(bgd, src) : bgd.depth === true && !bgd.colour);
     if (depth && !depthEl) {
       depthEl = document.createElement("div");
       depthEl.id = "cd-depth";
@@ -3278,6 +3290,8 @@
     function backKey(e) { return ["Escape", "Esc", "Backspace", "GoBack", "BrowserBack"].indexOf(e.key) >= 0 || e.keyCode === 27 || e.keyCode === 8 || e.keyCode === 10009 || e.keyCode === 461; }
     function ours() { return shown() && !ASK && (DESIGNER || !hooks.free || hooks.free()); }
     function keydown(e) {
+      // the home's Hide rows when idle (home.idle_photo_seconds): a press with the rows faded only brings them back
+      if (hooks.wake && hooks.wake(e, !!sheet || !!(window.CouchDetail && window.CouchDetail.isOpen()) || !ours())) return;
       if (window.CouchDetail && window.CouchDetail.isOpen() && !(sheet && sheet.apps)) { e.preventDefault(); e.stopPropagation(); window.CouchDetail.keydown(e); return; }
       // trying it in the designer: Back with nothing open goes back to editing
       if (!sheet && DESIGNER && backKey(e) && shown()) { e.preventDefault(); e.stopPropagation(); try { window.parent.postMessage({ type: "couchtv:exit-remote" }, location.origin); } catch (x) {} return; }

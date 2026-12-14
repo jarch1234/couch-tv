@@ -522,19 +522,13 @@
       platforms: plat("setup", "computer", "computer", { android: "Through the Couch TV app on this TV (no computer at home needed) or a home computer.", web: "Works while the home computer is on.", vidaa: "Needs a home computer running Couch TV: the website home has nothing an agent can reach." }),
       sizes: sz(["wtile", "small", "medium", "wide"], [4, 2]) },
 
-    // Family home (this fork): a child's show row, and the next game. The lists live in design.family.
+    // Family home (this fork): a child's show row. The lists live in design.family.
     kidrow: { name: "Kid's shows", status: "works", what: "One child's shows, as titles on a row",
       needs: ["That child's shows, written in this TV's config"],
       setup: setup("computer", ["Write the child's shows in this TV's config, under the family block.", "Restart Couch TV on the home computer."]),
       until: "The row says there is nothing to watch yet", build: "",
       ok: "Nothing yet: OK only shows where the remote is",
       platforms: EVERY(), sizes: sz(["wline", "wide"], [4, 1]) },
-    gameday: { name: "Game day", status: "works", what: "The next game, or today's game marked as game day, in the team colours",
-      needs: ["The games, written in this TV's config"],
-      setup: setup("computer", ["Write the games in this TV's config, under the family block.", "Restart Couch TV on the home computer."]),
-      until: "The card says there is no game coming up", build: "",
-      ok: "Opens the input or the app named in the config",
-      platforms: EVERY(), sizes: sz(["wtile", "wide"], [4, 2]) },
 
     // ---------- a smart stack (not a widget of its own: up to 10 widgets taking turns) ----------
     stack: { name: "Smart stack", status: "works", what: "Up to 10 widgets of one size taking turns in one place", needs: ["Whatever the widgets in it need"],
@@ -576,7 +570,7 @@
   // the fixed lists the TV reads from (widget-web.js FEEDS, LEAGUES, TICKER_NAMES): ids, never links
   var FEED_OPTS = [["auto", "Best for your country"], ["abc", "ABC News"], ["abc-justin", "ABC News, just in"], ["abc-sport", "ABC Sport"], ["abc-business", "ABC Business"],
     ["sbs", "SBS News"], ["guardian", "The Guardian Australia"], ["bbc", "BBC World"], ["rnz", "RNZ"]];
-  var LEAGUE_OPTS = [["afl", "AFL"], ["nrl", "NRL"], ["aleague", "A-League"], ["epl", "Premier League"], ["nba", "NBA"], ["bbl", "Big Bash"], ["cricket", "Cricket"]];
+  var LEAGUE_OPTS = [["afl", "AFL"], ["nrl", "NRL"], ["aleague", "A-League"], ["epl", "Premier League"], ["nba", "NBA"], ["bbl", "Big Bash"], ["cricket", "Cricket"], ["ncaaf", "College football"]];
   var TICKER_OPTS = [["^AXJO", "ASX 200"], ["^AORD", "All Ords"], ["AUDUSD=X", "Australian dollar in US dollars"], ["AUDNZD=X", "Australian dollar in NZ dollars"],
     ["AUDEUR=X", "Australian dollar in euros"], ["AUDGBP=X", "Australian dollar in pounds"], ["AUDJPY=X", "Australian dollar in yen"], ["BTC-AUD", "Bitcoin"], ["ETH-AUD", "Ether"],
     ["^GSPC", "S&P 500"], ["^IXIC", "Nasdaq"], ["^DJI", "Dow Jones"], ["^FTSE", "FTSE 100"], ["^NZ50", "NZX 50"], ["^N225", "Nikkei"], ["GC=F", "Gold"], ["CL=F", "Oil"]];
@@ -829,7 +823,8 @@
       st("ago", "Show how long ago", "toggle", true, "Off shows the year the photo was taken.", "design", ALL, true)],
     agenda: [
       st("calendars", "Calendars", "tvlist", "all", "Which of this TV's calendars show here. Add them in Settings, More, Designs, At home.", "tv", ON_TV, true, { from: "calendars", "private": true }),
-      st("days", "Days", "choice", "two", "Today and tomorrow shows tomorrow once today is clear.", "design", ALL, true, { options: [["today", "Today"], ["two", "Today and tomorrow"], ["week", "This week"]] })],
+      st("days", "Days", "choice", "two", "Today and tomorrow shows tomorrow once today is clear.", "design", ALL, true, { options: [["today", "Today"], ["two", "Today and tomorrow"], ["week", "This week"]] }),
+      st("wstart", "Week starts on", "choice", "mon", "For the month that opens with OK.", "design", ALL, true, { options: [["mon", "Monday"], ["sun", "Sunday"]] })],
     people: [
       st("who", "Who shows", "tvlist", [], "None picked shows everyone. Add people in Home settings, People.", "tv", ON_TV, true, { from: "people", many: true, max: 8, "private": true }),
       st("names", "Show names", "toggle", true, "Off shows only each person's picture.", "design", ALL, true)],

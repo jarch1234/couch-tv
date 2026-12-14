@@ -251,7 +251,7 @@
   }
   B.calendar = function (o, env) {
     var d = kit().now(), y = d.getFullYear(), m = d.getMonth(), doy = Math.floor((d - new Date(y, 0, 0)) / 86400000);
-    var jan = new Date(y, 0, 1), week = Math.ceil(((d - jan) / 86400000 + ((jan.getDay() + 6) % 7) + 1) / 7), wsd = o && o.kind === "month" ? kit().weekStart(o, env) : 1;
+    var jan = new Date(y, 0, 1), week = Math.ceil(((d - jan) / 86400000 + ((jan.getDay() + 6) % 7) + 1) / 7), wsd = o && (o.kind === "month" || o.kind === "agenda") ? kit().weekStart(o, env) : 1;
     S.body.appendChild(head("calendar", "Calendar", kit().longDate(d), "#ff453a"));
     var todayCol = E("div", "cwd-col", "width:430px", [E("div", "cwd-label", "color:#ff453a", [kit().DAYS[d.getDay()]]), E("div", "cwd-huge", "font-size:220px;line-height:.9", [String(d.getDate())]),
       E("div", "cwd-mid", "", [kit().MONTHS[m] + " " + y]), E("div", "cwd-small", "margin-top:10px", ["Day " + doy + " of the year, week " + week])]);
@@ -259,38 +259,20 @@
     var ae = o.kind === "agenda" && !env.demo ? kit().agendaEvents(o, env) : null;
     var evs = o.kind === "agenda" ? (env.demo ? kit().demoEvents() : ae && ae.events) : null;
     if (o.kind === "agenda" && !evs) return B.setup(o, env);
-    if (evs) return agendaDay(evs, env, todayCol);
-    S.body.appendChild(E("div", "cwd-row cwd-grow", "align-items:flex-start;margin-top:36px", [todayCol, E("div", "cwd-row", "margin-left:60px;align-items:flex-start", [monthGrid(y, m, d.getDate(), wsd), E("div", "", "width:56px"), monthGrid(m === 11 ? y + 1 : y, (m + 1) % 12, -1, wsd)])]));
+    var months = E("div", "cwd-row", "align-items:flex-start", [monthGrid(y, m, d.getDate(), wsd), E("div", "", "width:56px"), monthGrid(m === 11 ? y + 1 : y, (m + 1) % 12, -1, wsd)]);
+    if (evs) return agendaDay(evs, env, todayCol, months);
+    months.style.marginLeft = "60px";
+    S.body.appendChild(E("div", "cwd-row cwd-grow", "align-items:flex-start;margin-top:36px", [todayCol, months]));
   };
 
-  // the Agenda: today's events on a timeline (6am to midnight, overlapping ones side by side), then
-  // the rest of the week. Titles and times only, from the calendar link kept on this TV.
-  function agendaDay(evs, env, todayCol) {
+  // the Agenda: today's events beside this month and next (as the Date and Month widgets open), then the
+  // rest of the week. Titles and times only, from the calendar link kept on this TV.
+  function agendaDay(evs, env, todayCol, months) {
     var K = kit(), d = K.now(), s0 = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
     var all = evs.filter(function (x) { return x.start < s0 + 86400000 && x.end > s0; });
     todayCol.appendChild(label("Today"));
-    var allDay = all.filter(function (x) { return x.allDay; }), timed = all.filter(function (x) { return !x.allDay; });
     if (!all.length) todayCol.appendChild(E("div", "cwd-text", "", ["Nothing on today."]));
     all.slice(0, 7).forEach(function (e, i) { todayCol.appendChild(F(E("div", "cwd-ev", "", [E("i", "", "background:" + K.EV_COL[i % K.EV_COL.length]), E("span", "cwd-ell", "", [e.title]), E("b", "", "flex:none;margin-left:14px", [e.allDay ? "All day" : K.hhmm(e.start, env)])]), null, e.title)); });
-    // the timeline: hours across, each event a block in its lane
-    // the hours that matter today: from just before the first event to just after the last, at least 8
-    var hrs = timed.map(function (e) { return [(e.start - s0) / 3600000, (e.end - s0) / 3600000]; });
-    var H0 = hrs.length ? clamp(Math.floor(Math.min.apply(null, hrs.map(function (x) { return x[0]; }))) - 1, 0, 16) : 6;
-    var H1 = hrs.length ? clamp(Math.ceil(Math.max.apply(null, hrs.map(function (x) { return x[1]; }))) + 1, H0 + 8, 24) : 24;
-    H0 = Math.min(H0, H1 - 8);
-    var W = 1180, HW = W / (H1 - H0), lanes = [], blocks = [];
-    timed.forEach(function (e, i) {
-      var a = Math.max(H0, (e.start - s0) / 3600000), z = Math.min(H1, Math.max(a + 0.5, (e.end - s0) / 3600000));
-      if (z <= H0 || a >= H1) return;
-      var lane = 0; while (lanes[lane] !== undefined && lanes[lane] > a) lane++;
-      if (lane > 3) return;
-      lanes[lane] = z;
-      blocks.push(E("div", "cwd-tblock", "left:" + px((a - H0) * HW) + ";top:" + px(56 + lane * 96) + ";width:" + px(Math.max(60, (z - a) * HW - 6)) + ";background:" + K.EV_COL[all.indexOf(e) % K.EV_COL.length], [E("span", "cwd-ell", "", [e.title])]));
-    });
-    var hours = [];
-    for (var h = H0; h <= H1; h += H1 - H0 > 12 ? 3 : 2) hours.push(E("div", "cwd-thour", "left:" + px((h - H0) * HW), [h === 24 ? "" : K.fmt12(new Date(2000, 0, 1, h, 0)).replace(":00", "")]));
-    var nowAt = (d.getTime() - s0) / 3600000, nowLine = nowAt > H0 && nowAt < H1 ? E("div", "cwd-tnow", "left:" + px((nowAt - H0) * HW)) : null;
-    var line = E("div", "cwd-timeline", "width:" + px(W) + ";height:" + px(56 + Math.max(1, lanes.length) * 96), hours.concat(blocks, nowLine ? [nowLine] : []));
     // the next six days
     var week = E("div", "cwd-col", "", []);
     for (var k = 1; k <= 6; k++) {
@@ -300,7 +282,7 @@
       week.appendChild(F(E("div", "cwd-wkrow", "", [E("b", "", "", [K.DAYS[dd.getDay()].slice(0, 3) + " " + dd.getDate()]), E("span", "cwd-ell", "", [these.slice(0, 4).map(function (x) { return x.title + (x.allDay ? "" : " " + K.hhmm(x.start, env)); }).join(", ") + (these.length > 4 ? " and " + (these.length - 4) + " more" : "")])]), null, "day " + k));
     }
     if (!week.childNodes.length) week.appendChild(E("div", "cwd-text", "", ["Nothing else this week."]));
-    var right = E("div", "cwd-col", "margin-left:60px;min-width:0;flex:1", [label(allDay.length && !timed.length ? "Today, all day" : "Today, hour by hour"), line, label("This week"), week]);
+    var right = E("div", "cwd-col", "margin-left:60px;min-width:0;flex:1", [months, label("This week"), week]);
     S.body.appendChild(E("div", "cwd-row cwd-grow", "align-items:flex-start;margin-top:36px", [todayCol, right]));
   }
 
@@ -1034,8 +1016,13 @@
     var mode = kit().setting(o, env, "games"), team = kit().setting(o, env, "team");
     var games = (WW && mode && mode !== "all" && team ? WW.scoreFilter(v.games, team, mode, Date.now()) : v.games).slice().sort(function (a, b) { return a.at - b.at; });
     if (!games.length) games = v.games.slice().sort(function (a, b) { return a.at - b.at; });
-    var shown = games.slice(0, 12), n = shown.length;
-    var cols = n <= 6 ? 2 : n <= 9 ? 3 : 4, w = Math.floor((1600 - (cols - 1) * 24) / cols), big = cols <= 2 ? 56 : cols === 3 ? 48 : 40, mid = cols <= 3 ? 34 : 29;
+    // the household's team: its games first (a big round, like college football's, has more than fit), and its
+    // table beside them (its conference, from the competition's ladder) when the ladder was read
+    var mine = WW && team ? function (g) { return g.teams.some(function (t) { return WW.isTeam(team, t); }); } : null;
+    if (mine) games = games.filter(mine).concat(games.filter(function (g) { return !mine(g); }));
+    var table = WW && WW.tableOf && team && !env.demo ? WW.tableOf(team, v) : null, myTeam = team;
+    var shown = games.slice(0, table ? 6 : 12), n = shown.length, room = table ? 1000 : 1600;
+    var cols = table ? (n <= 3 ? 1 : 2) : n <= 6 ? 2 : n <= 9 ? 3 : 4, w = Math.floor((room - (cols - 1) * 24) / cols), big = cols <= 2 ? 56 : cols === 3 ? 48 : 40, mid = cols <= 3 ? 34 : 29;
     var real = WW && WW.LEAGUES && WW.LEAGUES[id] ? WW.LEAGUES[id].name : v.league;
     S.body.appendChild(head("tv", kit().webName(q.label, real, WW && WW.LEAGUES) || real || "Scores", [v.round, rec ? updated(rec) : ""].filter(Boolean).join(". ") || "This round", "#0a6e8a"));
     var team = function (t, g) {
@@ -1043,11 +1030,22 @@
       return E("div", "cwd-row", "justify-content:space-between;min-width:0", [E("div", "cwd-row", "min-width:0", [E("i", "cwd-dot", "flex:none;background:" + (t.colour || "rgba(255,255,255,.35)")), E("span", "cwd-mid cwd-ell", "font-size:" + mid + "px;font-weight:" + (g.state === "post" && t.win ? 760 : 560) + ";opacity:" + (dim ? 0.7 : 1), [t.name || t.abbr])]),
         E("span", "cwd-big", "font-size:" + (String(t.score).length > 5 ? Math.round(big * 0.6) : big) + "px;white-space:nowrap;margin-left:14px;opacity:" + (dim ? 0.7 : 1), [String(t.score || "")])]);
     };
-    S.body.appendChild(E("div", "cwd-grid cwd-grow", "align-content:flex-start;margin-top:26px", shown.map(function (g) {
+    var grid = E("div", "cwd-grid cwd-grow", "align-content:flex-start;margin-top:26px" + (table ? ";width:" + room + "px;flex:none" : ""), shown.map(function (g) {
       var st = wk().gameStatus ? wk().gameStatus(g, env) : { text: "" };
-      return F(E("div", "cwd-game", "width:" + w + "px;padding:" + (cols <= 2 ? "24px 32px" : "18px 24px"), [team(g.teams[0], g), team(g.teams[1], g), E("div", "cwd-small cwd-ell", "margin-top:8px;color:" + (st.live ? "#ff453a" : "rgba(255,255,255,.7)"), [[g.title, st.text].filter(Boolean).join(". ")])]),
+      return F(E("div", "cwd-game", "width:" + w + "px;padding:" + (cols <= 2 ? "24px 32px" : "18px 24px"), [team(g.teams[0], g), team(g.teams[1], g), E("div", "cwd-small cwd-ell", "margin-top:8px;color:" + (st.live ? "#ff453a" : "rgba(255,255,255,.7)"), [[g.title, st.text, g.tv ? tl("On {tv}", { tv: g.tv }) : ""].filter(Boolean).join(". ")])]),
         null, (g.teams[0].name || "") + " v " + (g.teams[1].name || ""));
-    })));
+    }));
+    if (!table) S.body.appendChild(grid);
+    else {
+      var cell = function (s, css) { return E("span", "", "flex:none;text-align:right;" + css, [s]); };
+      var rows = table.rows.slice(0, 18).map(function (r, i) {
+        var me = WW.isTeam(myTeam, { full: r.full, name: r.name, abbr: r.abbr });
+        return E("div", "cwd-row", "padding:4px 16px;border-radius:14px;font-size:26px;line-height:32px" + (me ? ";background:rgba(255,255,255,.16);font-weight:720" : ""), [cell(String(i + 1), "width:40px;opacity:.6;text-align:left"),
+          E("span", "cwd-ell", "flex:1;min-width:0", [r.name]), r.conf ? cell(r.conf, "width:86px") : null, cell(r.rec, "width:86px;opacity:.7")]);
+      });
+      var hd = E("div", "cwd-row", "padding:0 16px 8px;font-size:22px;opacity:.6", [cell("", "width:40px"), E("span", "", "flex:1", [tl("{name} standings", { name: table.name })]), table.rows[0].conf ? cell("Conf", "width:86px") : null, cell("All", "width:86px")]);
+      S.body.appendChild(E("div", "cwd-row cwd-grow", "align-items:flex-start", [grid, E("div", "cwd-col", "margin:26px 0 0 40px;flex:1;min-width:0", [hd].concat(rows))]));
+    }
     if (games.length > n) S.body.appendChild(E("div", "cwd-small", "margin-top:14px", ["And " + (games.length - n) + " more games"]));
   };
   // every pick, from what everyone at home has on the go on this TV; Resume plays it

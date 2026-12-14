@@ -180,6 +180,21 @@ html.cd-wmode header.top, html.cd-wmode #cd-weather, html.cd-wmode .scrim, html.
 html.cd-wmode:not(.expanded) #apps-section { visibility: hidden !important; }
 html.cd-wmode.expanded #cd-front, html.cd-wmode.expanded #cd-back { visibility: hidden; }
 html.cd-wmode #grid .app.focus { outline: none; }
+/* Hide rows when idle (home.idle_photo_seconds) in widget mode: the dock, Keep watching and the people fade as the
+   home's own rows do (app.css html.idle-photo); the clock, the photo and the other widgets stay */
+html.cd-wmode .cw[data-kind="dock"], html.cd-wmode .cw[data-kind="keeprow"], html.cd-wmode .cw[data-kind="keep"], html.cd-wmode .cw[data-kind="people"] {
+  -webkit-transition: -webkit-transform 0.16s ease-out, box-shadow 0.16s ease-out, opacity 0.6s ease; transition: transform 0.16s ease-out, box-shadow 0.16s ease-out, opacity 0.6s ease; }
+html.cd-wmode.idle-photo .cw[data-kind="dock"], html.cd-wmode.idle-photo .cw[data-kind="keeprow"], html.cd-wmode.idle-photo .cw[data-kind="keep"], html.cd-wmode.idle-photo .cw[data-kind="people"] { opacity: 0; }
+/* Lighter home and Glass lite draw no live blur (app.css): a glass card over a built in scene shows that scene's
+   frosted copy (backgrounds/scene-<id>-glass.jpg, blurred ahead of time) under its tint, lined up with the photo
+   behind it. One picture, no backdrop filter, no blend mode: a 2020 Samsung (Tizen 5.5) has no live blur at all */
+html.theme-night.lighter:not(.cd-bg) .cw-glass > .cw-bg, html.theme-night.glass-lite:not(.cd-bg) .cw-glass > .cw-bg {
+  background-size: 100% 100%, 100vw 100vh; background-attachment: scroll, fixed; background-repeat: no-repeat; }
+html.lighter.theme-night.scene-night:not(.cd-bg) .cw-glass > .cw-bg, html.glass-lite.theme-night.scene-night:not(.cd-bg) .cw-glass > .cw-bg { background-image: linear-gradient(var(--panel), var(--panel)), url(backgrounds/scene-night-glass.jpg); }
+html.lighter.theme-night.scene-golden:not(.cd-bg) .cw-glass > .cw-bg, html.glass-lite.theme-night.scene-golden:not(.cd-bg) .cw-glass > .cw-bg { background-image: linear-gradient(var(--panel), var(--panel)), url(backgrounds/scene-golden-glass.jpg); }
+html.lighter.theme-night.scene-dawn:not(.cd-bg) .cw-glass > .cw-bg, html.glass-lite.theme-night.scene-dawn:not(.cd-bg) .cw-glass > .cw-bg { background-image: linear-gradient(var(--panel), var(--panel)), url(backgrounds/scene-dawn-glass.jpg); }
+html.lighter.theme-night.scene-fog:not(.cd-bg) .cw-glass > .cw-bg, html.glass-lite.theme-night.scene-fog:not(.cd-bg) .cw-glass > .cw-bg { background-image: linear-gradient(var(--panel), var(--panel)), url(backgrounds/scene-fog-glass.jpg); }
+html.lighter.theme-night.scene-water:not(.cd-bg) .cw-glass > .cw-bg, html.glass-lite.theme-night.scene-water:not(.cd-bg) .cw-glass > .cw-bg { background-image: linear-gradient(var(--panel), var(--panel)), url(backgrounds/scene-water-glass.jpg); }
 
 /* the folder opened full screen, and the hold OK menu */
 .cw-sheet { position: fixed; left: 0; top: 0; width: 1920px; height: 1080px; -webkit-transform-origin: 0 0; transform-origin: 0 0; z-index: 60;
@@ -466,11 +481,6 @@ html.lighter .cwd-artbg { -webkit-filter: none; filter: none; opacity: 0.18; }
 .cwd-app-time .cwd-bar { -webkit-flex: 1; flex: 1; margin: 0 24px; }
 .cwd-app-time > b { width: 130px; text-align: right; -webkit-flex: none; flex: none; }
 .cwd-app-time.cwd-f { background: #fff; color: #111; }
-.cwd-timeline { position: relative; border-radius: 28px; background: rgba(255, 255, 255, 0.06); -webkit-flex: none; flex: none; }
-.cwd-thour { position: absolute; top: 10px; font-size: 25px; font-weight: 600; color: rgba(255, 255, 255, 0.6); padding-left: 8px; border-left: 2px solid rgba(255, 255, 255, 0.16); height: calc(100% - 20px); }
-.cwd-tblock { position: absolute; height: 84px; border-radius: 20px; padding: 0 18px; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center;
-  font-size: 26px; font-weight: 700; color: #111; min-width: 0; overflow: hidden; }
-.cwd-tnow { position: absolute; top: 0; bottom: 0; width: 4px; margin-left: -2px; background: #ff453a; border-radius: 2px; }
 .cwd-wkrow { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; font-size: 29px; font-weight: 560; padding: 12px 18px; border-radius: 22px; min-width: 0; }
 .cwd-wkrow b { width: 150px; -webkit-flex: none; flex: none; font-weight: 720; color: #ff9f0a; }
 .cwd-wkrow.cwd-f { background: #fff; color: #111; }

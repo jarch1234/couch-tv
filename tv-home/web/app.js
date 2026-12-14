@@ -12804,10 +12804,14 @@
       get phoneLink() { return phoneLinkKnown() ? function () { return phoneLinkFn()().then(function (j) { return j && j.url; }); } : null; },
       // widget mode: whether the home itself has the remote (no menu, settings or pop up open)
       free: function () { return !screenOffActive && !idleAmbientActive && !kidsOn() && !expanded && !lift && ["grid", "shelf", "live", "np", "people", "quick"].indexOf(zone) >= 0; },
+      // widget mode takes the keys before the home: Hide rows when idle hears each press first (true: it only woke
+      // the rows); busy (a widget open, a menu, or the home not in front) only counts it as a press
+      wake: function (e, busy) { if (busy) { resetIdlePhoto(); return false; } return idlePhotoInput(e); },
       // what the widgets show: only what this TV already has
       data: function () {
-        return { weather: WX_SHOW ? data.weather : null, wxOff: !WX_SHOW, place: { name: String((WXCFG && WXCFG.place) || "").split(",")[0], lat: WXCFG && WXCFG.lat, lon: WXCFG && WXCFG.lon },
-          shows: data.shows || [], music: music, apps: (function () { try { return arrangeItems().items.map(function (it) { return { package: it.package, name: it.name }; }); } catch (e) { return []; } })(),
+        // scene: the home's scene now (Follow the sun changes it), for a glass clock with no scene of its own
+        return { scene: SCENES[scene] ? sceneClass(SCENES[scene]) : "", weather: WX_SHOW ? data.weather : null, wxOff: !WX_SHOW, place: { name: String((WXCFG && WXCFG.place) || "").split(",")[0], lat: WXCFG && WXCFG.lat, lon: WXCFG && WXCFG.lon },
+          shows: data.shows || [], music: music, apps: (function () { try { return arrangeItems().items.map(function (it) { var a = { package: it.package, name: it.name }; if (it.kind === "input" && it.image) a.image = it.image; return a; }); } catch (e) { return []; } })(),
           photos: (Array.isArray(ST.photos) ? ST.photos : []).filter(function (p) { return p && (p.file || p.url); }).map(photoSrc),
           // the editor's picture only (Couch TV Studio's app/home-config.js sets these from the person's saved account, in memory): their smart home picks and
           // album photos drawn over the demo readings. Never set on a TV.
@@ -12857,7 +12861,8 @@
         if (ahAct(what, arg)) return;
         if (what === "app") {
           var it = arrangeItems().items.filter(function (x) { return x.package === arg; })[0];
-          if (it && it.kind && it.kind !== "app") { var i = gridItems.indexOf(it); if (i >= 0) { zone = "grid"; g = i; activate(); } return; }
+          // arrangeItems makes new input and screen items each time: the grid's own one, by its package
+          if (it && it.kind && it.kind !== "app") { var i = gridItems.map(function (x) { return x.package; }).indexOf(arg); if (i >= 0) { zone = "grid"; g = i; activate(); } return; }
           opened(arg);
           if (TV && tvLaunch(arg)) return;
           api("POST", "/api/launch", { app: (it && it.id) || arg }).catch(function (e) { status(tBridge(e.key, e.vars, e.message)); });

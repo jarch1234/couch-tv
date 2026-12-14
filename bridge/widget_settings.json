@@ -2,7 +2,7 @@
  "about": "Made by scripts/widget-settings-json.mjs from tv-home/web/widget-caps.js. Do not edit.",
  "kinds": {
   "clock": {
-   "name": "Digital clock",
+   "name": "Clock",
    "settings": [
     {
      "key": "format",
@@ -32,7 +32,7 @@
    ]
   },
   "tallclock": {
-   "name": "Tall clock",
+   "name": "Clock",
    "settings": [
     {
      "key": "format",
@@ -52,7 +52,7 @@
    ]
   },
   "glassclock": {
-   "name": "Glass clock",
+   "name": "Clock",
    "settings": [
     {
      "key": "format",
@@ -862,6 +862,11 @@
     {
      "key": "days",
      "label": "Days",
+     "type": "choice"
+    },
+    {
+     "key": "wstart",
+     "label": "Week starts on",
      "type": "choice"
     }
    ]

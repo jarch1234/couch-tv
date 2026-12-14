@@ -17,10 +17,23 @@
     }
   ],
   "people": [
-    { "id": "person1", "name": "Person 1" },
-    { "id": "person2", "name": "Person 2" }
+    {
+      "id": "parent-a",
+      "name": "Parent A"
+    },
+    {
+      "id": "parent-b",
+      "name": "Parent B"
+    },
+    {
+      "id": "kids",
+      "name": "Kids",
+      "kid": true
+    }
   ],
-  "ask": { "enabled": false },
+  "ask": {
+    "enabled": false
+  },
   "weather": {
     "lat": 30.2672,
     "lon": -97.7431,
@@ -30,30 +43,172 @@
   "country": "US",
   "home": {
     "look": "night",
-    "scenes": ["night"],
+    "scenes": [
+      "dawn",
+      "golden",
+      "night"
+    ],
+    "sun_sync": true,
+    "sun_rotate_minutes": 30,
     "scene_seconds": 20,
     "dock_size": 10,
     "clock": "12h",
+    "lighter": true,
+    "idle_photo_seconds": 10,
     "inputs": [
-      { "port": 2, "label": "Apple TV (Disney+, Apple TV+)", "icon": "hdmi" }
+      {
+        "port": 1,
+        "label": "Apple TV (Disney+, Apple TV+)",
+        "icon": "hdmi",
+        "image": "app-icons/appletv.png"
+      }
     ]
   },
   "design": {
     "v": 1,
     "owner_config": true,
-    "home": { "scenes": ["night"], "clock": "12h" },
-    "background": { "colour": "#14141c" },
+    "home": {
+      "scenes": [
+        "dawn",
+        "golden",
+        "night"
+      ],
+      "clock": "12h"
+    },
+    "background": {
+      "depth": true
+    },
     "objects": [
-      { "id": "clock", "type": "widget", "kind": "clock", "x": 80, "y": 60, "w": 640, "h": 110, "opts": { "format": "12h", "date": true, "align": "left" }, "style": { "panel": "none", "shadow": "none", "ink": "white" } },
-      { "id": "date", "type": "widget", "kind": "date", "x": 740, "y": 70, "w": 400, "h": 90, "opts": { "show": "date", "align": "left" }, "style": { "panel": "none", "shadow": "none", "ink": "white" } },
-      { "id": "weather", "type": "widget", "kind": "weather", "x": 1160, "y": 60, "w": 680, "h": 110, "style": { "panel": "none", "shadow": "none", "ink": "white" } },
-      { "id": "people", "type": "widget", "kind": "people", "x": 80, "y": 178, "w": 1760, "h": 72, "style": { "panel": "solid", "shadow": "none" } },
-      { "id": "keep", "type": "widget", "kind": "keeprow", "x": 80, "y": 258, "w": 1760, "h": 130, "opts": { "label": "Keep watching" }, "style": { "panel": "solid", "shadow": "none" } },
-      { "id": "kid-a", "type": "widget", "kind": "kidrow", "x": 80, "y": 396, "w": 1760, "h": 88, "opts": { "kid": "kid-a" }, "style": { "panel": "none", "shadow": "none", "ink": "white" } },
-      { "id": "kid-b", "type": "widget", "kind": "kidrow", "x": 80, "y": 492, "w": 1760, "h": 88, "opts": { "kid": "kid-b" }, "style": { "panel": "none", "shadow": "none", "ink": "white" } },
-      { "id": "kid-c", "type": "widget", "kind": "kidrow", "x": 80, "y": 588, "w": 1760, "h": 88, "opts": { "kid": "kid-c" }, "style": { "panel": "none", "shadow": "none", "ink": "white" } },
-      { "id": "gameday", "type": "widget", "kind": "gameday", "x": 80, "y": 684, "w": 1760, "h": 176, "style": { "panel": "none", "shadow": "none" } },
-      { "id": "dock", "type": "widget", "kind": "dock", "x": 80, "y": 868, "w": 1760, "h": 140, "opts": { "apps": ["netflix", "youtube", "hulu"] }, "style": { "panel": "solid", "shadow": "none" } }
+      {
+        "id": "clock",
+        "type": "widget",
+        "kind": "clock",
+        "layer": "back",
+        "x": 410,
+        "y": 150,
+        "w": 1100,
+        "h": 460,
+        "opts": {
+          "format": "12h",
+          "date": false,
+          "align": "center",
+          "ampm": false,
+          "look": "glass"
+        },
+        "style": {
+          "panel": "none",
+          "shadow": "none",
+          "ink": "white"
+        }
+      },
+      {
+        "id": "people",
+        "type": "widget",
+        "kind": "people",
+        "x": 80,
+        "y": 60,
+        "w": 580,
+        "h": 60,
+        "style": {
+          "panel": "glass",
+          "shadow": "none",
+          "ink": "white"
+        }
+      },
+      {
+        "id": "date",
+        "type": "widget",
+        "kind": "date",
+        "x": 760,
+        "y": 70,
+        "w": 400,
+        "h": 64,
+        "opts": {
+          "show": "date",
+          "align": "center"
+        },
+        "style": {
+          "panel": "glass",
+          "corners": "pill",
+          "shadow": "none",
+          "ink": "white"
+        }
+      },
+      {
+        "id": "scores",
+        "type": "widget",
+        "kind": "sports",
+        "x": 1400,
+        "y": 60,
+        "w": 440,
+        "h": 220,
+        "opts": {
+          "league": "ncaaf",
+          "team": "Clemson"
+        },
+        "style": {
+          "panel": "glass",
+          "shadow": "none",
+          "ink": "white"
+        }
+      },
+      {
+        "id": "keep",
+        "type": "widget",
+        "kind": "keeprow",
+        "x": 80,
+        "y": 640,
+        "w": 1100,
+        "h": 220,
+        "opts": {
+          "label": "Keep watching"
+        },
+        "style": {
+          "panel": "none",
+          "shadow": "none",
+          "ink": "white",
+          "show": "live"
+        }
+      },
+      {
+        "id": "today",
+        "type": "widget",
+        "kind": "agenda",
+        "x": 1360,
+        "y": 626,
+        "w": 480,
+        "h": 244,
+        "style": {
+          "panel": "glass",
+          "shadow": "none",
+          "ink": "white"
+        },
+        "opts": {
+          "wstart": "sun"
+        }
+      },
+      {
+        "id": "dock",
+        "type": "widget",
+        "kind": "dock",
+        "x": 520,
+        "y": 892,
+        "w": 880,
+        "h": 128,
+        "style": {
+          "panel": "glass",
+          "shadow": "none",
+          "ink": "white"
+        },
+        "opts": {
+          "apps": [
+            "input:HDMI_1",
+            "netflix",
+            "youtube",
+            "disney"
+          ]
+        }
+      }
     ],
     "family": {
       "kids": [
@@ -61,35 +216,57 @@
           "id": "kid-a",
           "name": "Kid A",
           "shows": [
-            { "title": "Space Picnic", "app": "Netflix" },
-            { "title": "Moon Market", "app": "YouTube" }
+            {
+              "title": "Space Picnic",
+              "app": "Netflix"
+            },
+            {
+              "title": "Moon Market",
+              "app": "YouTube"
+            },
+            {
+              "title": "Puddle Patrol",
+              "app": "Disney+"
+            }
           ]
         },
         {
           "id": "kid-b",
           "name": "Kid B",
           "shows": [
-            { "title": "River Band", "app": "Hulu" },
-            { "title": "Paper Planets", "app": "Netflix" }
+            {
+              "title": "River Band",
+              "app": "Hulu"
+            },
+            {
+              "title": "Paper Planets",
+              "app": "Netflix"
+            },
+            {
+              "title": "Garden Giants",
+              "app": "YouTube"
+            }
           ]
         },
         {
           "id": "kid-c",
           "name": "Kid C",
           "shows": [
-            { "title": "Cloud Bakery", "app": "YouTube" },
-            { "title": "Quiet Comets", "app": "Hulu" }
+            {
+              "title": "Cloud Bakery",
+              "app": "YouTube"
+            },
+            {
+              "title": "Quiet Comets",
+              "app": "Hulu"
+            },
+            {
+              "title": "Lantern Lane",
+              "app": "Apple TV+"
+            }
           ]
         }
-      ],
-      "gameday": {
-        "team": "Valley FC",
-        "colours": { "primary": "#F56600", "secondary": "#522D80" },
-        "ok_target": { "type": "input", "port": 2 },
-        "games": [
-          { "date": "2027-03-14", "opponent": "North Ridge", "time": "7:30 pm", "channel": "Sports Net" }
-        ]
-      }
+      ]
     }
   }
 }

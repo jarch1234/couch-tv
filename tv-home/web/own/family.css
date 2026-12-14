@@ -1,0 +1,10 @@
+/* The family home's own look (family/README.md), over widgets.css. Loaded on this TV only from index.html.
+   Apple TV style focus in a design's dock: the focused app lifts a little with one soft shadow and a thin light
+   edge instead of the white ring. Only a transform moves (no blur, no filter), so a 2020 Samsung keeps up. */
+html.cd-wmode .cw[data-kind="dock"] .cw-app { -webkit-transition: -webkit-transform 0.14s ease-out; transition: transform 0.14s ease-out; }
+html.cd-wmode .cw[data-kind="dock"] .cw-app.cw-ifocus { outline: none; -webkit-transform: translateY(-10px) scale(1.1); transform: translateY(-10px) scale(1.1);
+  box-shadow: 0 18px 34px rgba(0, 0, 0, 0.5), inset 0 0 0 2px rgba(255, 255, 255, 0.34); }
+/* room for the lift: the example's dock is one row, so nothing else spills out of it */
+html.cd-wmode .cw[data-kind="dock"], html.cd-wmode .cw[data-kind="dock"] .cw-clipgrow { overflow: visible !important; }
+/* "Keep watching" over the left edge of its cards, not the middle of the box */
+html.cd-wmode .cw[data-kind="keeprow"] .cw-lab { -webkit-align-self: flex-start; align-self: flex-start; text-align: left; }

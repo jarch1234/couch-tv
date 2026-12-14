@@ -134,6 +134,7 @@
       if (CTX.shape === "circle" && ROUND_ICON[c.id]) pic = ROUND_ICON[c.id] + (a && realPx(a) < 120 ? "" : "-512") + ".png";
       return pic ? CW.base + pic : null;
     }
+    if (/^input:/.test(pkg)) { var pin = pinned(env, pkg); return pin && pin.image ? pin.image : null; }   // an input tile: its home.inputs picture, else its name
     if (!env.demo && d.iconUrl) { try { return d.iconUrl(pkg); } catch (e) { return null; } }
     if (d.iconUrl) { try { var u = d.iconUrl(pkg); if (u) return u; } catch (e2) {} }
     return APPS[pkg] ? CW.logoBase + pkg + ".png" : null;
@@ -148,6 +149,7 @@
   }
   // the apps on this TV a person can put in a design's dock, row or folder (no Settings or More tiles)
   function installed(env) { return (dataOf(env).apps || []).filter(function (a) { return a && a.package && a.package !== "gear" && a.package !== "more" && a.package !== "smart" && a.package !== "com.android.tv.settings" && !/^(screen|input):/.test(a.package); }); }
+  function pinned(env, pkg) { return (dataOf(env).apps || []).filter(function (a) { return a && a.package === pkg; })[0] || null; }
   // what a container holds: the person's own changes on this TV (env.edits, design.js), else the design's
   // apps (catalogue ids, or an old design's package names)
   function wantOf(o, env) {
@@ -165,6 +167,7 @@
       want.forEach(function (k) {
         var A = cat(), hit = null, i;
         if (k === TVSET) { out.push(k); keys.push(k); return; }   // the TV's own settings: every TV has them
+        if (/^input:/.test(k)) { if (pinned(env, k)) { out.push(k); keys.push(k); } return; }   // an input this TV pins (home.inputs)
         // the TV's app list not read yet (the "Use this design?" preview draws before it is): never
         // "Not on this TV" for an app that may well be there; the catalogue's own picture instead
         if (A && A.get(k) && !have.length && env.card) { out.push(k); keys.push(k); return; }
@@ -1066,7 +1069,13 @@
     var big = E("div", tall ? "" : "cw-big", bigCss + ";font-size:" + px(fs), [tEl, aEl]);
     var dEl = sub ? E("div", "cw-t29 cw-dim", "font-size:" + px(L.dFs) + ";font-weight:" + dw + ";line-height:1.2;white-space:nowrap;margin-top:" + px(L.dGap) + ";text-align:" + al + (tall ? ";font-family:" + fam : "") + (bareBox ? ";text-shadow:0 2px 14px rgba(0,0,0,.3)" : ""), [shortD ? shortDate(d0) : longDate(d0)]) : null;
     add(root, E("div", "cw-col cw-center", "height:100%;justify-content:center;align-items:" + (al === "left" ? "flex-start" : al === "right" ? "flex-end" : "center"), [big, dEl]));
-    live(root, 1000, function () { var q = clockParts(nowIn(o, env), o, env, secs); tEl.textContent = q.t; if (aEl) aEl.textContent = q.ap; if (dEl) dEl.textContent = shortD ? shortDate(nowIn(o, env)) : longDate(nowIn(o, env)); });
+    // glass with no scene of its own follows the home's scene as it changes (Follow the sun: html.scene-<id>)
+    var gs = glass ? glassScene(o, env) : "", follow = glass && GLASS.indexOf(setting(o, env, "scene")) < 0;
+    live(root, 1000, function () {
+      var q = clockParts(nowIn(o, env), o, env, secs); tEl.textContent = q.t; if (aEl) aEl.textContent = q.ap; if (dEl) dEl.textContent = shortD ? shortDate(nowIn(o, env)) : longDate(nowIn(o, env));
+      var m = follow ? /\bscene-(\w+)/.exec(document.documentElement.className) : null;
+      if (m && m[1] !== gs && GLASS.indexOf(m[1]) >= 0) { gs = m[1]; tEl.style.backgroundImage = "url(" + CW.base + "backgrounds/scene-" + gs + "-glass.jpg)"; }
+    });
   };
   // Glass from: a scene picked for this widget, else the home's scene now
   function glassScene(o, env) {

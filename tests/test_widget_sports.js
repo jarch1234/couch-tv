@@ -14,7 +14,7 @@ console.log("Running Scores tests...");
 
 // ---------------- 1. reading the scoreboards ----------------
 const read = (l) => WW.parseScores(K.json("espn-" + l + ".json"), l);
-["afl", "nrl", "aleague", "epl", "nba"].forEach((l) => {
+["afl", "nrl", "aleague", "epl", "nba", "ncaaf"].forEach((l) => {
   const r = read(l);
   ok(r.games.length >= 1 && r.league === WW.LEAGUES[l].name, l + ": read " + r.games.length + " games");
   ok(r.games.every((g) => g.teams.length === 2 && g.teams.every((t) => t.name && t.abbr && /^(#[0-9a-f]{6})?$/.test(t.colour)) && ["pre", "in", "post"].indexOf(g.state) >= 0 && g.at > 0), l + ": every game has two named teams, a state and a time");
@@ -42,6 +42,27 @@ ok(hostile.teams[0].colour === "" && hostile.teams[1].colour === "#00ff00" && !/
 // the order on a widget
 const order = WW.scoreOrder(read("nba").games, "knicks", NOW);
 ok(order[0].mine && /Knicks/.test(order[0].teams.map((t) => t.name).join()), "the household's team comes first when nothing is live");
+// college football: ESPN's college scoreboard has the same shape; a team typed by its short name comes first
+const cfb = read("ncaaf");
+ok(cfb.league === "College football" && cfb.round === "" && WW.LEAGUES.ncaaf.teams.indexOf("football/college-football/standings") > 0, "ncaaf: College football, with its ladder for the team picker");
+const tigers = WW.scoreOrder(cfb.games, "Clemson", NOW)[0];
+ok(tigers.mine && tigers.state === "pre" && tigers.teams[0].full === "Clemson Tigers" && tigers.teams[0].score === "", "ncaaf: the household's team first, a game not started without a score");
+// where to watch: each game's broadcasts from the scoreboard, a few short names
+ok(tigers.tv === "ESPN" && cfb.games.filter((g) => g.tv === "ABC").length === 1, "ncaaf: each game says where it is on (ESPN, ABC)");
+ok(WW.parseScores({ events: [{ id: 9, date: "2026-11-18T08:00Z", status: { type: { state: "pre" } }, competitions: [{ broadcasts: [{ names: ["ESPN", "ESPN"] }, { names: ["A very long channel name here", "B", "C", "D"] }], competitors: [
+  { homeAway: "home", team: { displayName: "Home" } }, { homeAway: "away", team: { displayName: "Away" } }] }] }] }, "ncaaf").games[0].tv === "ESPN, A very long, B",
+  "broadcasts: no repeats, at most three, each cut short");
+ok(read("nba").games.every((g) => g.tv === ""), "a scoreboard without broadcasts says nothing about them");
+// the conference table (ESPN's standings, recorded: tests/fixtures/widgets-data/espn-ncaaf-standings.json)
+const ladder = WW.parseLadder(K.json("espn-ncaaf-standings.json"));
+const acc = ladder.filter((g) => g.name === "ACC")[0];
+ok(ladder.length === 2 && acc && acc.rows.length === 17, "standings: each conference, every team in it (" + ladder.map((g) => g.name + " " + g.rows.length).join(", ") + ")");
+ok(acc.rows[0].name === "Miami" && acc.rows[1].name === "Wake Forest" && acc.rows.every((r) => r.seed === undefined), "standings: in ESPN's own order (its seed), the seed itself not kept");
+const clem = acc.rows.filter((r) => r.full === "Clemson Tigers")[0];
+ok(clem && clem.name === "Clemson" && clem.conf === "5-3" && clem.rec === "8-4" && acc.rows.indexOf(clem) === 3, "standings: the team's conference and overall record (5-3, 8-4), fourth");
+ok(WW.tableOf("Clemson", { groups: ladder }) === acc && WW.tableOf("Clemson Tigers", { groups: ladder }) === acc && WW.tableOf("Nobody FC", { groups: ladder }) === null && WW.tableOf("Clemson", {}) === null,
+  "the team's own table, by its short or full name; none for an unknown team or no standings");
+ok(WW.parseLadder({}).length === 0 && WW.parseLadder(null).length === 0 && WW.parseLadder({ children: [{ name: "<b>x</b>", standings: { entries: [{ team: { displayName: "A" }, stats: "x" }] } }] }).length === 1, "standings: an empty or odd answer is no table, never a throw");
 const live = JSON.parse(JSON.stringify(read("aleague").games)); live[1].state = "in";
 ok(WW.scoreOrder(live, "", NOW)[0].id === live[1].id, "a live game comes first");
 ok(WW.kickoff(Date.UTC(2026, 10, 18, 9, 40), NOW, false).length > 0 && /^Tomorrow /.test(WW.kickoff(NOW + 86400000, NOW)) && /^\d+ [A-Z][a-z]{2}$/.test(WW.kickoff(NOW + 30 * 86400000, NOW)), "start times in the TV's own time");
@@ -63,6 +84,11 @@ const sb = (t) => t.asked.filter((u) => !/\/standings$/.test(u));
   const rec = t.L.data().sports.nba; rec.v.games[0].state = "in";
   t.now += 3 * 60000; await t.L.tick();
   ok(sb(t).filter((u) => /nba/.test(u)).length === 2 && sb(t).filter((u) => /rugby/.test(u)).length === 1, "a live game: that league is asked again after 2 minutes, the other is not");
+  // college football: the ladder asked for the team picker is also the conference table the detail shows
+  const cf = K.fakeTv(WW, { answer: (src, url) => K.json(/standings/.test(url) ? "espn-ncaaf-standings.json" : "espn-ncaaf.json"), relay: false, now: NOW, widgets: [{ kind: "sports", opts: { league: "ncaaf", team: "Clemson" } }] });
+  await cf.L.tick();
+  const kept = cf.L.data().sports.ncaaf;
+  ok(kept.ok && kept.v.games.length === 3 && kept.v.groups && WW.tableOf("Clemson", kept.v).name === "ACC" && cf.asked.length === 2, "ncaaf: the scores and the conference table, from one scoreboard and one standings request");
 
   // ---------------- 3. the widget at every size ----------------
   const games = read("nba");
