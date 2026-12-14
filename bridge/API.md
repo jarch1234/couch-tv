@@ -387,7 +387,7 @@ For couch-tv's tvOS app (`tvos/`, [docs/APPLE-TV.md](../docs/APPLE-TV.md)). Appl
   ```
 - `POST /api/appletv/kids/open` `{"who": "ruby", "id": "bluey-abc-iview"}`: open a show from that kids profile's shelf
   (only a show on it, `404` otherwise). Straight into the show where the app is reported to take a link on tvOS
-  (Netflix, Disney+, Apple TV and YouTube, from JustWatch's links, or the show's own `link` in `config.json` when it is
+  (Netflix, Disney+, Apple TV, YouTube and HBO Max, from JustWatch's links, or the show's own `link` in `config.json` when it is
   not an Android `intent://`), else the show's app on its own page. `{"ok": true, "opened": "show" or "app", "note": "..."}`.
 - `POST /api/appletv/code` (needs the key): a six digit code for the app, good once for ten minutes.
   `{"ok": true, "code": "481516", "expires_in": 600, "tv": "lounge-appletv"}`. `scripts/appletv-home-code.py` asks for one.
@@ -425,7 +425,17 @@ Where a show or film streams in the home's country (`country` in `config.json`),
 }
 ```
 `kind` is `free`, `subscription`, `rent` or `buy`. `playable` means the bridge can open it on this
-TV (the app is known and has a working deep link or search).
+TV (the app is known and has a working deep link or search, and is in `subscriptions` when that is set).
+
+### `GET /api/appletv/link?title=chernobyl&season=1&episode=2`
+The link that opens a title on an Apple TV, for something else to hand it (Home Assistant's `media_player.play_media`
+with `media_content_type: url`). Needs no Apple TV in `config.json`. `season` and `episode` are optional. The app is the
+first free or subscription one in `subscriptions` (any app when that is empty), never rent or buy. `link` is the tvOS
+link for Netflix, Disney+, Apple TV, YouTube and HBO Max, `null` for an app that takes none (open the app instead);
+`episode` says whether it reaches that episode. `404` with `err_title_not_found` or `err_not_on_any_app`.
+```json
+{"ok": true, "app": {"id": "hbo-max", "name": "HBO Max"}, "link": "https://play.hbomax.com/video/watch/<id>", "episode": true}
+```
 
 ### `POST /api/play`
 Finds the show and starts it in the right app.

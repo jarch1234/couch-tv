@@ -114,7 +114,8 @@ def _tizen_links(offers):
 
 
 def _providers(offers, tizen_offers=None):
-    """One entry per app, cheapest way to watch first. Unknown services are kept, unplayable."""
+    """One entry per app, cheapest way to watch first. Unknown services, and apps left out of
+    "subscriptions" in config.json, are kept, unplayable."""
     tizen = _tizen_links(tizen_offers)
     best = {}
     for o in offers or []:
@@ -129,7 +130,8 @@ def _providers(offers, tizen_offers=None):
             "service": key,
             "name": app["name"] if app else o["package"]["clearName"],
             "kind": kind,
-            "playable": bool(app and app["deeplink"] != "none"),
+            "playable": bool(app and app["deeplink"] != "none"
+                             and (not config.SUBSCRIPTIONS or app["id"] in config.SUBSCRIPTIONS)),
             "deeplink": o.get("deeplinkURL"),
             "tizen": tizen.get(tech),
             "web": html.unescape(o.get("standardWebURL") or "") or None,

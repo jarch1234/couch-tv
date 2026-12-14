@@ -1533,7 +1533,33 @@ async def h_appletv_kids(request):
               grown_ups=[p["id"] for p in config.PEOPLE if not kids.is_kid(p["id"])])
 
 
-async def _appletv_show_link(show):
+async def _appletv_show_link(title, season, episode, allow):
+    """(the JustWatch result, the app, the link to hand an Apple TV or None, whether the link reaches the episode)
+    for a title: the first free or subscription app allow(provider, app) lets through, never a rent or buy page.
+    No result when JustWatch has no title by that name (a near name is another show), no app when none fits."""
+    best, _ = await finder.find(title)
+    norm = lambda t: re.sub(r"[^a-z0-9]+", " ", (t or "").lower()).strip()
+    if not best or norm(best.get("title")) != norm(title):
+        return None, None, None, False
+    for p in best.get("providers") or []:
+        app = apps.BY_ID.get(p.get("service"))
+        if not app or p.get("kind") in ("rent", "buy") or not allow(p, app):
+            continue
+        if season and best.get("jw_id") and appletv.SHOW_LINKS.get(app["id"], (0, 0, False))[2]:
+            try:
+                ep = await finder.episode_providers(best["jw_id"], int(season), episode)
+                eps = [x.get(k) for x in (ep or {}).get("providers") or [] if x.get("service") == app["id"]
+                       for k in ("web", "deeplink")]
+                link = appletv.show_link(app["id"], *eps, episode=True)
+                if link:
+                    return best, app, link, True
+            except Exception as e:
+                log.warning("appletv: episode lookup failed for %s: %s", title, e)
+        return best, app, appletv.show_link(app["id"], p.get("web"), p.get("deeplink")), False
+    return best, None, None, False
+
+
+async def _kids_appletv_link(show):
     """(app id, the link to hand the Apple TV or None, whether the link reaches the episode) for a shelf show. The show's own "link" from
     config.json first, when it is not an Android intent; else JustWatch, the way the TV home's shelf
     chooses: a free or subscription app the Apple TV has, never a rent or buy page."""
@@ -1542,32 +1568,32 @@ async def _appletv_show_link(show):
     own = show.get("link")
     if own and not own.startswith("intent://") and appletv.URL_RE.fullmatch(own):
         return app_id, own, True
+    allow = lambda p, app: (not app_id or app["id"] == app_id) and tv.bundle_for(app["package"])
     try:
-        best, _ = await finder.find(title)
+        _, app, link, to_episode = await _appletv_show_link(title, show.get("season"), show.get("episode"), allow)
     except Exception as e:
         log.warning("kids: could not look up %s: %s", title, e)
         return app_id, None, False
-    norm = lambda t: re.sub(r"[^a-z0-9]+", " ", (t or "").lower()).strip()
-    if not best or norm(best.get("title")) != norm(title):
-        return app_id, None, False   # a near name is another show
-    for p in best.get("providers") or []:
-        app = apps.BY_ID.get(p.get("service"))
-        if not app or p.get("kind") in ("rent", "buy") or (app_id and p["service"] != app_id):
-            continue
-        if not tv.bundle_for(app["package"]):
-            continue
-        if show.get("season") and best.get("jw_id") and appletv.SHOW_LINKS.get(app["id"], (0, 0, False))[2]:
-            try:
-                ep = await finder.episode_providers(best["jw_id"], int(show["season"]), show.get("episode"))
-                eps = [x.get(k) for x in (ep or {}).get("providers") or [] if x.get("service") == app["id"]
-                       for k in ("web", "deeplink")]
-                link = appletv.show_link(app["id"], *eps, episode=True)
-                if link:
-                    return app["id"], link, True
-            except Exception as e:
-                log.warning("kids: episode lookup failed for %s: %s", title, e)
-        return app["id"], appletv.show_link(app["id"], p.get("web"), p.get("deeplink")), False
-    return app_id, None, False
+    return (app["id"], link, to_episode) if app else (app_id, None, False)
+
+
+async def h_appletv_link(request):
+    """The link that opens a title on an Apple TV, for something else to hand it (Home Assistant's play_media):
+    ?title=, and season= and episode= for one episode. Chosen from JustWatch among the apps "subscriptions" allows,
+    with no Apple TV of the bridge's own needed."""
+    title = request.query.get("title", "").strip()
+    if not title:
+        raise ApiError(400, "title is required", key="err_title_required")
+    season, episode = (int(n) if re.fullmatch(r"[0-9]{1,4}", n) else None
+                       for n in (request.query.get("season", ""), request.query.get("episode", "")))
+    best, app, link, to_episode = await _appletv_show_link(title, season, episode, lambda p, app: p.get("playable"))
+    if not best:
+        raise ApiError(404, f"could not find {title}", key="err_title_not_found", vars={"title": title})
+    if not app:
+        where = ", ".join(p["name"] for p in best["providers"]) or f"nowhere in {config.COUNTRY_NAME} right now"
+        raise ApiError(404, f"{best['title']} is not on any app on this TV (streams on: {where})",
+                       key="err_not_on_any_app", vars={"title": best["title"], "where": where})
+    return ok(app={"id": app["id"], "name": app["name"]}, link=link, episode=to_episode)
 
 
 def _season_words(show):
@@ -1587,7 +1613,7 @@ async def h_appletv_kids_open(request):
         raise ApiError(404, "That show is not on the shelf.", key="err_show_not_on_shelf")
     tv.require()
     await tv.refresh_installed()
-    app_id, link, to_episode = await _appletv_show_link(show)
+    app_id, link, to_episode = await _kids_appletv_link(show)
     if link:
         try:
             await tv.open_url(link)
@@ -6240,6 +6266,7 @@ def make_app():
     r.add_post("/api/appletv/open", h_appletv_open)
     r.add_get("/api/appletv/kids", h_appletv_kids)
     r.add_post("/api/appletv/kids/open", h_appletv_kids_open)
+    r.add_get("/api/appletv/link", h_appletv_link)
     r.add_post("/api/vidaa/pair", h_vidaa_pair)
     r.add_post("/api/vidaa/tile", h_vidaa_tile)
     r.add_post("/api/vidaa/claim", h_vidaa_claim)
