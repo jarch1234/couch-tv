@@ -158,7 +158,7 @@ CAPS.settings("sports")[0].options.forEach((o) => ok(new RegExp("\\b" + o[0] + "
 // the family, guest and photo widgets (ws2 home): every setting wired, so every one before launch, none
 // left for later (agenda's calendars and days included), each a design key design.js keeps or a TV one
 const HOME = {
-  agenda: ["calendars", "days"], people: ["who", "names"], note: ["byline"], list: ["list", "done"], guide: ["sections"],
+  agenda: ["calendars", "days", "wstart"], people: ["who", "names"], note: ["byline"], list: ["list", "done"], guide: ["sections"],
   welcome: ["text", "sub", "source", "times"], memory: ["range", "ago"], screentime: ["appcount"], wifi: ["hidepass"],
   card: ["label", "text", "live"], photo: ["photo", "image", "fit"], slideshow: ["seconds_each", "shuffle"], mosaic: ["count"], artframe: ["photo", "image", "mat"]
 };

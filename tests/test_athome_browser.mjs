@@ -327,7 +327,8 @@ for (const [kind, layer, words] of [["note", "note", /Back at 5/], ["wifi", "wif
   ok(c && c.name === layer, layer + ": OK opens it (got " + (c && c.name) + ")");
   ok(words.test(await page.evaluate(() => document.querySelector(".cwd-panel").textContent)), layer + ": shows what was typed");
   if (layer === "wifi") ok(await page.evaluate(() => !!document.querySelector(".cwd-qr svg")), "wifi: the join code is drawn big");
-  if (layer === "calendar") ok(await page.evaluate(() => document.querySelectorAll(".cwd-tblock").length >= 1), "calendar: today's events on the timeline");
+  if (layer === "calendar") ok(await page.evaluate(() => document.querySelectorAll(".cwd-ev").length >= 1 && document.querySelectorAll(".cwd-mgrid").length === 2 && !!document.querySelector(".cwd-mgrid .today")),
+    "calendar: today's events beside this month (today marked) and next");
   await press(page, "Escape", 700);
   ok(!(await page.evaluate(() => window.CouchDetail.isOpen())), layer + ": Back closes it");
   ok(page.errors.length === 0, layer + ": no page errors (" + page.errors.join("; ") + ")");

@@ -97,7 +97,8 @@
     epl: { name: "Premier League", url: ESPN + "soccer/eng.1/scoreboard", teams: LADDER + "soccer/eng.1/standings" },
     nba: { name: "NBA", url: ESPN + "basketball/nba/scoreboard", teams: LADDER + "basketball/nba/standings" },
     bbl: { name: "Big Bash", url: ESPN + "cricket/8044/scoreboard", teams: LADDER + "cricket/8044/standings" },
-    cricket: { name: "Cricket", url: "https://site.web.api.espn.com/apis/v2/scoreboard/header?sport=cricket&lang=en&region=au", header: true }
+    cricket: { name: "Cricket", url: "https://site.web.api.espn.com/apis/v2/scoreboard/header?sport=cricket&lang=en&region=au", header: true },
+    ncaaf: { name: "College football", url: ESPN + "football/college-football/scoreboard", teams: LADDER + "football/college-football/standings" }
   };
   var LEAGUE_DEFAULT = "nrl";
   var TEAMS = {};   // ESPN's team lists asked this session: { id: { at, list } }
@@ -146,7 +147,7 @@
         if (cs.length < 2) return;
         // home first, the way Australian codes say a game ("Roosters v Knights")
         cs = cs.slice(0, 2).sort(function (a, b) { return (a.homeAway === "home" ? 0 : 1) - (b.homeAway === "home" ? 0 : 1); });
-        games.push({ id: String(e.id || ""), at: Date.parse(e.date) || 0, state: stateOf(st.state), detail: cut(st.shortDetail || st.detail || "", 40),
+        games.push({ id: String(e.id || ""), at: Date.parse(e.date) || 0, state: stateOf(st.state), detail: cut(st.shortDetail || st.detail || "", 40), tv: tvOf(c),
           teams: cs.map(function (x) { var t = x.team || {}; return side(shortName(t), t.abbreviation, t.color, x.score, x.winner, x.homeAway === "home", t.displayName); }) });
       });
       games.sort(function (a, b) { return a.at - b.at; });
@@ -154,6 +155,43 @@
     games.forEach(function (g) { delete g.rank; if (g.state === "pre") g.teams.forEach(function (t) { t.score = ""; }); });
     var wk = j.week && isFinite(j.week.number) ? +j.week.number : 0;
     return { league: L.name, round: wk && (id === "afl" || id === "nrl") ? "Round " + wk : "", games: games.slice(0, 16) };
+  }
+  // where to watch a game: the channels or services ESPN's scoreboard names for it ("ESPN", "ABC"), up to three
+  function tvOf(c) {
+    var out = [];
+    var arr = function (v) { return Array.isArray(v) ? v : []; };
+    arr(c && c.broadcasts).forEach(function (b) { arr(b && b.names).forEach(function (n) { n = cut(n, 16); if (n && out.indexOf(n) < 0 && out.length < 3) out.push(n); }); });
+    return out.join(", ");
+  }
+  // a competition's tables from its ladder: [{ name, rows: [{ name, full, abbr, rec, conf }] }], one for each
+  // conference (college football) or one for the whole competition, in ESPN's order, or by seed when every team
+  // has one. rec: the season's record ("8-4"), conf: the record in its conference ("5-3"), either "" when not sent
+  function parseLadder(j) {
+    var out = [], arr = function (v) { return Array.isArray(v) ? v : []; };
+    var walk = function (o, depth) {
+      if (!o || typeof o !== "object" || depth > 4 || out.length >= 16) return;
+      var rows = [];
+      arr(o.standings && o.standings.entries).slice(0, 24).forEach(function (e) {
+        var t = (e && e.team) || {}, st = {}, full = cut(t.displayName || t.name || "", 40);
+        arr(e && e.stats).forEach(function (x) { if (x && x.type) st[x.type] = x.displayValue; });
+        if (full) rows.push({ name: cut(shortName(t), 22), full: full, abbr: cut(t.abbreviation || "", 5).toUpperCase(), rec: cut(st.total || "", 12), conf: cut(st.vsconf || "", 12), seed: +st.playoffseed || 0 });
+      });
+      if (rows.length && rows.every(function (r) { return r.seed > 0; })) rows.sort(function (a, b) { return a.seed - b.seed; });
+      rows.forEach(function (r) { delete r.seed; });
+      if (rows.length) out.push({ name: cut(o.shortName || o.abbreviation || o.name || "", 30), rows: rows });
+      arr(o.children).forEach(function (c) { walk(c, depth + 1); });
+    };
+    walk(j, 0);
+    return out;
+  }
+  // the table with the household's team in it (v.groups from parseLadder), or null
+  function tableOf(team, v) {
+    var gs = (v && v.groups) || [];
+    for (var pass = 0; pass < 2; pass++) for (var i = 0; i < gs.length; i++) for (var k = 0; k < gs[i].rows.length; k++) {
+      var r = gs[i].rows[k];
+      if (isTeam(team, { full: r.full, name: r.name, abbr: r.abbr }, pass === 0)) return gs[i];
+    }
+    return null;
   }
   // every team in a competition: [{ name, short, abbr }], by name, each once. From its ladder
   // (children[].standings.entries[].team, conferences nested) or ESPN's team list (sports[].leagues[].teams[])
@@ -404,11 +442,11 @@
       get: function (h, id) {
         var L = LEAGUES[id], t = h.now ? h.now() : Date.now(), kept = TEAMS[id], keptList = function () { return kept ? kept.list : null; };
         var teams = !L.teams || (kept && t - kept.at < 7 * 24 * 60 * MIN) ? Promise.resolve(keptList())
-          : Promise.race([h.json(L.teams).then(function (j) { var l = parseTeams(j); if (l.length) TEAMS[id] = { at: t, list: l }; return l.length ? l : keptList(); }, keptList),
+          : Promise.race([h.json(L.teams).then(function (j) { var l = parseTeams(j); if (l.length) TEAMS[id] = { at: t, list: l, groups: parseLadder(j) }; return l.length ? l : keptList(); }, keptList),
             new Promise(function (r) { setTimeout(function () { r(keptList()); }, isFinite(h.ladderWait) ? h.ladderWait : 8000); })]);
         return Promise.all([h.json(L.url), teams]).then(function (r) {
           var v = parseScores(r[0], id), k = TEAMS[id];
-          if (r[1] && r[1].length) { v.teams = r[1]; v.teamsAt = k && k.list === r[1] ? k.at : t; }
+          if (r[1] && r[1].length) { v.teams = r[1]; v.teamsAt = k && k.list === r[1] ? k.at : t; if (k && k.list === r[1] && k.groups && k.groups.length) v.groups = k.groups; }
           return v;
         });
       }
@@ -458,7 +496,7 @@
     try {
       Object.keys(web.sports || {}).forEach(function (id) {
         var r = web.sports[id], v = r && r.v;
-        if (LEAGUES[id] && v && v.teams && v.teams.length && isFinite(v.teamsAt) && (!TEAMS[id] || TEAMS[id].at < v.teamsAt)) TEAMS[id] = { at: +v.teamsAt, list: v.teams };
+        if (LEAGUES[id] && v && v.teams && v.teams.length && isFinite(v.teamsAt) && (!TEAMS[id] || TEAMS[id].at < v.teamsAt)) TEAMS[id] = { at: +v.teamsAt, list: v.teams, groups: v.groups };
       });
     } catch (e) {}
     function now() { return h.now ? h.now() : Date.now(); }
@@ -525,7 +563,7 @@
     FEEDS: FEEDS, FEED_DEFAULT: FEED_DEFAULT, SOURCES: SOURCES,
     feedOf: feedOf, plain: plain, parseRss: parseRss, ago: ago,
     LEAGUES: LEAGUES, LEAGUE_DEFAULT: LEAGUE_DEFAULT, leagueOf: leagueOf, parseScores: parseScores, scoreOrder: scoreOrder, kickoff: kickoff,
-    parseTeams: parseTeams, teamList: teamList, isTeam: isTeam, teamOf: teamOf, seasonOf: seasonOf, scoreFilter: scoreFilter,
+    parseTeams: parseTeams, parseLadder: parseLadder, tableOf: tableOf, teamList: teamList, isTeam: isTeam, teamOf: teamOf, seasonOf: seasonOf, scoreFilter: scoreFilter,
     SYMBOL: SYMBOL, TICKERS_DEFAULT: TICKERS_DEFAULT, TICKER_NAMES: TICKER_NAMES, tickersOf: tickersOf, parseSpark: parseSpark, price: price, change: change,
     routeKey: routeKey, routeUrl: routeUrl, parseRoute: parseRoute, leaveBy: leaveBy, picks: picks, PAUSABLE: PAUSABLE, pausedOf: pausedOf,
     loader: function (h) { return Loader(h); }
